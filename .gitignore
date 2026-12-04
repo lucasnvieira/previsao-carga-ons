@@ -1,0 +1,11 @@
+# Data is downloaded at run time and never committed (ONS open data, CC-BY: credit in the README)
+data/
+*.csv
+*.json
+!.github/**/*.json
+*.parquet
+
+# Python
+__pycache__/
+.venv/
+*.pyc

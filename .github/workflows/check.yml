@@ -1,0 +1,21 @@
+name: check
+
+# Downloads the current ONS data and runs the backtest without the Chronos models, to prove the
+# pipeline still works with the newest files. The full run with Chronos is done with run_all.sh.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install pandas pyarrow numpy scipy statsmodels scikit-learn lightgbm holidays
+      - run: ./run_all.sh --skip-chronos

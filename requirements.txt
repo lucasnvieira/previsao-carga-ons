@@ -1,0 +1,11 @@
+pandas>=2.2
+pyarrow>=15
+numpy>=2.0
+scipy>=1.13
+statsmodels>=0.14
+scikit-learn>=1.5
+lightgbm>=4.5
+holidays>=0.60
+# Chronos models (downloads weights from Hugging Face on the first run; CPU is enough)
+chronos-forecasting>=2.2
+torch>=2.4

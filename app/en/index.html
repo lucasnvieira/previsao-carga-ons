@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brazil electricity load forecast · Lucas Vieira</title>
+  <meta name="description" content="Will Brazil's electricity load in 2027 exceed the official planning projection? Eight models, an 11-year backtest and scenarios with ONS open data.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="alternate" hreflang="pt-BR" href="../">
+  <script>
+    // Apply the saved theme before the page paints.
+    let t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  </script>
+</head>
+<body>
+  <header class="topo">
+    <div class="container topo-linha">
+      <a class="marca" href="https://lucasvieira.tech">
+        <!-- Mesma marca da seção Projetos do site: grafo de 4 nós com o nó de destaque azul. -->
+        <svg class="monograma" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1F3A6B"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8.5L17.5 23" stroke="#9AA1AC" stroke-width="1.8"/><path d="M9 8.5V22.5H17.5L24 10" stroke="#F6F4EF" stroke-width="2.4"/></g><circle cx="9" cy="8.5" r="2.6" fill="#F6F4EF"/><circle cx="9" cy="22.5" r="2.6" fill="#F6F4EF"/><circle cx="24" cy="10" r="2.6" fill="#F6F4EF"/><circle cx="17.5" cy="23" r="4" fill="#8FB2EC"/></svg>
+        <span>lucasvieira.tech</span>
+      </a>
+      <nav>
+        <a href="https://github.com/lucasnvieira/previsao-carga-ons">GitHub</a>
+        <a href="https://github.com/lucasnvieira/previsao-carga-ons/tree/main/src">Model code</a>
+        <a class="tema idioma" href="../" hreflang="pt-BR" lang="pt-BR" aria-label="Ler em português">PT</a>
+        <button class="tema" type="button" aria-label="Toggle light and dark theme">
+          <svg class="icone-lua" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
+          <svg class="icone-sol" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="container capa">
+      <p class="mono rotulo">Time series · Power sector</p>
+      <h1>Electricity load in 2027</h1>
+      <p class="linha-fina">Will the load of Brazil's National Interconnected System (SIN) in 2027 exceed the official planning projection? How likely is it, and how much should planners prepare for?</p>
+      <p class="mono meta">December 2026 · Python · statsmodels · LightGBM · Chronos · GitHub Actions</p>
+
+      <div class="tiles">
+        <div class="tile"><p class="tile-rotulo">Official projection for 2027</p><p class="tile-valor">88,785 <small>avg MW</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Central forecast of the models</p><p class="tile-valor">88,751 <small>avg MW</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Chance of exceeding the official projection</p><p class="tile-valor">49<small>%</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Models compared in an 11-year backtest</p><p class="tile-valor">8</p></div>
+      </div>
+      <p class="nota-tiles">Annual mean SIN load in average megawatts (MWmed). ONS data up to November 2026.</p>
+    </section>
+
+    <section class="container passo" id="pergunta">
+      <p class="mono numero">01</p>
+      <div class="passo-corpo">
+        <h2>The question and the target</h2>
+        <p>Every year ONS (the grid operator), EPE and CCEE publish the load projection that guides the operation of Brazil's power system for the next five years, and revise it every four months. In the 2nd revision of PLAN 2026-2030, the mean SIN load for 2027 is <strong>88,785 average MW</strong>, 4.1% above my estimate for 2026.</p>
+        <p>I used this projection as the target and asked a planner's question: with the data available today, how likely is 2027 load to exceed it, and what range of values is reasonable?</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="dados">
+      <p class="mono numero">02</p>
+      <div class="passo-corpo">
+        <h2>The data</h2>
+        <p>ONS publishes load data as open data under CC-BY. I used two datasets, both downloaded from the public ONS bucket on S3 on every run:</p>
+        <div class="esquema">
+          <div class="tabela-card"><p class="mono">CARGA_MENSAL</p><p>consolidated monthly load by subsystem, same definition as the official projection</p><span>Jan 2003 to Sep 2026, 285 months</span></div>
+          <div class="tabela-card"><p class="mono">CURVA_CARGA_&lt;year&gt;</p><p>hourly load by subsystem, published daily</p><span>used for October and November 2026</span></div>
+          <div class="tabela-card"><p class="mono">PLAN 2026-2030</p><p>official monthly and annual projection (ONS, EPE and CCEE)</p><span>2nd four-month revision</span></div>
+        </div>
+        <p>Before choosing, I checked both datasets against the official projection. The hourly curve is below the monthly load in every month of 2025 and 2026, by up to 7.1%. The monthly load matches the official projection in the months it already treated as actual (January 2026: 84,817 in the series, 84,715 in the projection). So the monthly load is the main series, and the hourly curve is only used for months ONS has not consolidated yet.</p>
+        <p><strong>October and November.</strong> The monthly load ends in September 2026. For the next two months I applied the growth seen in the hourly curve (6.6% in October and 9.3% in November) to the same month of 2025, which gives 87,576 and 89,719. In the 21 months of 2025 and 2026 where this can be checked, the estimate was on average 1.6% too low.</p>
+        <p><strong>Other ways to query.</strong> The same data is on the <a href="https://dados.ons.org.br">ONS open data portal</a>, which has an API, and in <a href="https://dados.tiago.ons.org.br/">TIAGO</a>, the ONS AI assistant that answers in natural language and also serves AI agents through MCP (<a href="https://bnamericas.com/pt/feature/como-o-ons-usa-ia-para-mapear-pontos-de-acesso-e-saturacao-da-rede-eletrica">BNamericas, 9 Sep 2026</a>). The project uses the direct download so anyone can reproduce the result with the same code. Section 07 compares TIAGO answers with the project numbers.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="mmgd">
+      <p class="mono numero">03</p>
+      <div class="passo-corpo">
+        <h2>A break in the series: distributed generation</h2>
+        <p>Since 29 April 2023, ONS adds the estimated micro and mini distributed generation (MMGD), such as rooftop solar, to the load. Before that, this energy did not show up. In the series it looks like a jump in demand: May 2023 was 8.0% above May 2022, after a flat April.</p>
+        <p>Left untreated, the models read the jump as growth and forecast too high. I estimated the step with a model of annual growth and found <strong>3.9%</strong>, with a standard error of 2.2 points. I then raised the history before April 2023 by that amount, so the whole series follows the current definition, the same as the target.</p>
+        <pre><code># growth over the same month of the previous year, with the step as a regressor
+growth = y - y.shift(12)
+mmgd = step - step.shift(12)   # 1 in the 12 months where only the current month includes MMGD
+fit = SARIMAX(growth, exog=[mmgd, covid, workdays], order=(1, 0, 1),
+              seasonal_order=(0, 0, 1, 12), trend="c").fit()</code></pre>
+        <p>Because the step is uncertain, I redid the final forecast with it one standard error lower and higher. The chance of exceeding the target stays between 45% and 53%, so the answer does not hinge on this adjustment.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="modelos">
+      <p class="mono numero">04</p>
+      <div class="passo-corpo">
+        <h2>Eight models and an 11-year backtest</h2>
+        <p>I compared models from different families, all on the log of monthly load:</p>
+        <ul>
+          <li><strong>Seasonal naive</strong> and <strong>naive with growth</strong>: repeat the last year, with and without the growth of the last 12 months. They are the floor: a model that does not beat them is not worth its complexity.</li>
+          <li><strong>SARIMA airline</strong>, (0,1,1)(0,1,1)12, the classic model for monthly series, and <strong>SARIMAX</strong> with the best order by AIC over a grid of 36 combinations. Both use the share of working days in the month (with national holidays) and a flag for the April to June 2020 lockdown.</li>
+          <li><strong>LightGBM</strong>, a machine learning model. Trees cannot extrapolate a trend, so the target is growth over the same month of the previous year, with lags of 1, 2, 3, 6 and 12 months, the month and the change in working days. It forecasts month by month and the level is rebuilt at the end.</li>
+          <li><strong>Chronos-Bolt</strong> and <strong>Chronos-2</strong>, Amazon foundation models pre-trained on thousands of series. They run zero-shot: they read the history and return quantiles.</li>
+          <li><strong>Average of 4 models</strong>: the simple average of SARIMA airline, SARIMAX, Chronos-Bolt and Chronos-2.</li>
+        </ul>
+        <p>In the backtest, each model saw only the data up to September of a year, from 2014 to 2024, and forecast October through December of the following year, the same 15-month horizon as the real forecast. The main measure is the error of the next year's mean load, which is the number behind the decision.</p>
+        <div class="tabela-dados"><div>
+          <table>
+            <thead><tr><th>Model</th><th>Monthly MAPE</th><th>Next-year error (RMSE)</th><th>Annual bias</th></tr></thead>
+            <tbody id="tabela-backtest"></tbody>
+          </table>
+        </div></div>
+        <p>SARIMA airline had the lowest annual error (2.21%), closely followed by the average of 4 models (2.25%), SARIMAX and Chronos-2. LightGBM came behind and overestimated the next year by 1.84% on average. Both naive models did worse, which shows the models add information. I chose the average of 4 models as the main forecast: its error is almost the same as the best model, with a bias of −0.07%, and it does not depend on one model family.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="erros-ano"></div>
+        </div>
+        <p class="legenda">Error of the average of 4 models on the next year's mean load, in %. Positive when the forecast was above the actual.</p>
+        <p>The largest errors were in 2015, a recession year (−3.12%), and in 2023 and 2024 (−2.89% and −4.17%), when load grew faster than history suggested. In a normal year the error is close to 2%.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="previsao">
+      <p class="mono numero">05</p>
+      <div class="passo-corpo">
+        <h2>The 2027 forecast</h2>
+        <p>With data up to November 2026, the average of the models forecasts <strong>88,751 average MW</strong> for 2027, 4.0% above 2026. That is practically the same as the official projection of 88,785.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="serie"></div>
+          <div class="legenda-grafico"><span><i class="chave real"></i>Actual</span><span><i class="chave previsao"></i>Forecast (average of 4 models)</span><span><i class="chave faixa"></i>80% range</span><span><i class="chave oficial"></i>Official projection</span></div>
+        </div>
+        <p class="legenda">Monthly SIN load in average MW. Hollow circles are October and November 2026, estimated from the hourly curve. The range comes from backtest errors at each horizon.</p>
+        <p>To turn this into a probability, I used the backtest annual error (2.25%) as the uncertainty around the forecast. The official projection falls almost in the middle of the distribution:</p>
+        <div class="grafico">
+          <div class="area-grafico" id="distribuicao"></div>
+        </div>
+        <p class="legenda">Distribution of the 2027 mean load. The blue area is the chance of exceeding the official projection.</p>
+        <div class="tabela-dados"><div>
+          <table>
+            <thead><tr><th>Model</th><th>2027 load (avg MW)</th><th>Chance above target</th><th>Without Oct and Nov</th></tr></thead>
+            <tbody id="tabela-previsao"></tbody>
+          </table>
+        </div></div>
+        <p><strong>The two newest months change the answer.</strong> With consolidated load only up to September, the average of the models forecast 86,545 and a 13% chance. October and November came in strong (6.6% and 9.3% above 2025 in the hourly curve) and moved the chance to 49%. This is why it pays to update the forecast with daily data, before the monthly consolidation.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="resposta">
+      <p class="mono numero">06</p>
+      <div class="passo-corpo">
+        <h2>Answer and recommendation</h2>
+        <div class="resposta">
+          <p>The chance that SIN load in 2027 exceeds the official projection of 88,785 average MW is <strong>49%</strong>. The official projection is a good central estimate. To cover 9 in 10 scenarios, planning should allow for up to <strong>91,320 average MW</strong>. The low scenario, 1 in 10, is 86,254.</p>
+        </div>
+        <ul>
+          <li><strong>Use the official projection as the central value.</strong> It matches the models' independent forecast, built from the historical series alone.</li>
+          <li><strong>Size the margin on the high scenario.</strong> In operation, a shortage costs more than a surplus, so reserves should look at 91,320, 2.9% above the target.</li>
+          <li><strong>Revise with daily data.</strong> Two strong months moved the chance from 13% to 49%. The forecast should be redone every month with the hourly curve, and this project's code does it with one command.</li>
+          <li><strong>2026 is on track.</strong> From January to September, actual load (84,185) was 0.3% above the official projection for the period, and the year should close near 85,323.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="container passo" id="tiago">
+      <p class="mono numero">07</p>
+      <div class="passo-corpo">
+        <h2>Checking with TIAGO</h2>
+        <p>At the end of the project I asked <a href="https://dados.tiago.ons.org.br/">TIAGO</a> five questions, on 4 December 2026, and compared the answers with the numbers computed here from the same files. TIAGO shows the SQL it runs, and it reads the same ONS bucket on S3 that this project uses.</p>
+        <div class="tabela-dados"><div>
+          <table class="tabela-tiago">
+            <thead><tr><th>Question</th><th>This project</th><th>TIAGO</th><th>What happened</th></tr></thead>
+            <tbody>
+              <tr><td>SIN load in September 2026</td><td>84,021 avg MW</td><td>21,005 avg MW</td><td>Averaged the four subsystems instead of adding them (84,021 ÷ 4). When I pointed out the error, it redid the query and got 84,021</td></tr>
+              <tr><td>Load of each subsystem in September 2026 and the sum</td><td>sum of 84,021 avg MW</td><td>said 2026 was not available and showed September 2024 in GWh</td><td>The SQL was written for 2024 from the start, so 2026 was never queried and the warning was false. In the previous question it had read September 2026 from the same dataset. The 2024 values match the file, converted with 730 hours in the month (September has 720)</td></tr>
+              <tr><td>Peak SIN load hour in November 2026</td><td>25 Nov at 11:00, 107,009 MW</td><td>answer blocked by TIAGO's own integrity check</td><td>The SQL took the largest row of one subsystem, without adding by hour</td></tr>
+              <tr><td>Mean SIN load in 2025</td><td>81,888 avg MW</td><td>the 12 months right; annual mean of 1,006,668 avg MW</td><td>Months identical to the file. The total is neither the mean nor the sum of the months (982,655)</td></tr>
+              <tr><td>Official projection for 2027</td><td>88,785 avg MW (PLAN)</td><td>said there is no projection in its data</td><td>Correct: the projection is not part of the ONS open data</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <p>Values read straight from the files matched in every case, but aggregations across subsystems went wrong in three of four questions. TIAGO is useful to find the right dataset and explore data quickly. It accepts corrections, but only when someone points out the error. For a number that feeds a decision, open the SQL behind the answer and check the sum, the period and the unit.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="limitacoes">
+      <p class="mono numero">08</p>
+      <div class="passo-corpo">
+        <h2>Limitations and next steps</h2>
+        <ul>
+          <li>The models use only the series itself and the calendar. Temperature, economic activity and new data centers and distributed generation, which the <a href="https://cenarioenergia.com.br/2026/04/09/carga-de-energia-no-brasil-deve-crescer-4-ao-ano-ate-2030-impulsionada-por-data-centers-e-geracao-distribuida/">official projection cites as growth drivers</a>, are left out. A next step is to test them in SARIMAX and in Chronos-2, which accepts covariates.</li>
+          <li>The MMGD adjustment assumes a constant step. In reality distributed generation grew gradually since 2015, so growth before 2023 is growth of load without MMGD.</li>
+          <li>The probability comes from 11 backtest years, a small sample. The SARIMA airline 80% interval covered 91% of backtest months, a bit wider than needed.</li>
+          <li>The October and November estimate from the hourly curve was on average 1.6% too low in the past. When ONS consolidates these months, the forecast should be redone.</li>
+        </ul>
+        <h3>References</h3>
+        <ul class="referencias">
+          <li>ONS open data: monthly energy load and hourly load curve. <a href="https://dados.ons.org.br">dados.ons.org.br</a>, <a href="http://www.opendefinition.org/licenses/cc-by">CC-BY</a> license. Changes made: subsystems summed, hourly curve averaged by month, April 2023 break adjusted.</li>
+          <li>ONS, EPE and CCEE. <a href="https://www.ccee.org.br/documents/80415/35709994/2Rev%20PLAN%202026-2030%20%E2%80%93%20Previs%C3%B5es%20mensais%20de%20energia%20com%20MMGD%20(site)_VF.pdf/18f81be2-f445-f531-cfb5-55c34984fb2b">Monthly energy forecasts with MMGD, 2nd four-month revision of PLAN 2026-2030</a> (in Portuguese).</li>
+          <li>Ansari et al., Chronos: Learning the Language of Time Series. <a href="https://github.com/amazon-science/chronos-forecasting">github.com/amazon-science/chronos-forecasting</a></li>
+          <li>Hyndman and Athanasopoulos, Forecasting: Principles and Practice, 3rd edition. <a href="https://otexts.com/fpp3/">otexts.com/fpp3</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container rodape">
+    <p>Lucas Vieira · <a href="https://lucasvieira.tech">lucasvieira.tech</a> · <a href="https://github.com/lucasnvieira/previsao-carga-ons">source code</a> · no affiliation with ONS, EPE or CCEE · ONS data under CC-BY</p>
+    <p>I used Claude Code as a tool to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.</p>
+  </footer>
+
+  <script src="../data.js"></script>
+  <script src="../app.js"></script>
+</body>
+</html>

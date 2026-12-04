@@ -1,0 +1,63 @@
+"""Build the monthly SIN load series used by every model.
+
+Inputs:  data/raw/CARGA_MENSAL.parquet, data/raw/CURVA_CARGA_<year>.parquet
+Outputs: data/processed/sin_monthly.parquet with one row per month:
+         load      consolidated monthly load (MWmed), NaN where ONS has not published it yet
+         hourly    mean of the hourly curve (MWmed), complete months only
+         nowcast   load estimated for unpublished months that the hourly curve already covers
+Usage:   python src/prepare.py
+"""
+import pandas as pd
+
+from config import PROCESSED, RAW, START
+
+SUBSYSTEMS = {"N", "NE", "S", "SE"}
+
+
+def monthly_load() -> pd.Series:
+    """SIN monthly load: sum of the four subsystems. Zeros mean "not published yet"."""
+    df = pd.read_parquet(RAW / "CARGA_MENSAL.parquet")
+    df["value"] = pd.to_numeric(df["val_cargaenergiamwmed"], errors="raise")
+    # The file dates each month by its last day; use the first day, like the hourly series.
+    df["month"] = pd.to_datetime(df["din_instante"]).dt.to_period("M").dt.to_timestamp()
+    counts = df.groupby("month")["id_subsistema"].nunique()
+    if (counts != len(SUBSYSTEMS)).any():
+        raise ValueError(f"months without all four subsystems: {list(counts[counts != 4].index)}")
+    sin = df.groupby("month")["value"].sum()
+    published = df.groupby("month")["value"].apply(lambda v: (v > 0).all())
+    return sin.where(published)
+
+
+def hourly_load() -> pd.Series:
+    """SIN mean load per month from the hourly curve, keeping only months with every hour."""
+    frames = [pd.read_parquet(p) for p in sorted(RAW.glob("CURVA_CARGA_*.parquet"))]
+    df = pd.concat(frames, ignore_index=True)
+    df["value"] = pd.to_numeric(df["val_cargaenergiahomwmed"], errors="coerce")
+    df["t"] = pd.to_datetime(df["din_instante"])
+    hours = df.groupby("t").agg(value=("value", "sum"), n=("value", "count"))
+    hours = hours[hours["n"] == len(SUBSYSTEMS)]  # an hour counts only with all four subsystems
+    month = hours["value"].resample("MS").agg(["mean", "count"])
+    expected = month.index.days_in_month * 24
+    # Allow a few missing hours (daylight saving years, gaps in the source), not missing days.
+    return month["mean"].where(month["count"] >= expected - 6)
+
+
+def main() -> None:
+    load = monthly_load()
+    hourly = hourly_load()
+    out = pd.DataFrame({"load": load, "hourly": hourly}).loc[START:]
+    out.index.name = "month"
+    # Nowcast: same month of last year (consolidated) times the growth seen in the hourly curve.
+    # Both series include MMGD after April 2023, so the year-over-year ratio is comparable.
+    lag = out.shift(12)
+    out["nowcast"] = (lag["load"] * out["hourly"] / lag["hourly"]).where(out["load"].isna())
+    out = out.dropna(how="all", subset=["load", "nowcast"])
+    PROCESSED.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(PROCESSED / "sin_monthly.parquet")
+    last = out["load"].last_valid_index()
+    print(f"consolidated load: {out.index[0]:%Y-%m} to {last:%Y-%m} ({out['load'].notna().sum()} months)")
+    print("nowcast:", {f"{k:%Y-%m}": round(v) for k, v in out["nowcast"].dropna().items()})
+
+
+if __name__ == "__main__":
+    main()

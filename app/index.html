@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Previsão da carga de energia do Brasil · Lucas Vieira</title>
+  <meta name="description" content="A carga de energia do Brasil em 2027 vai passar da projeção oficial do planejamento? Oito modelos, backtest de 11 anos e cenários com dados abertos do ONS.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="alternate" hreflang="en" href="en/">
+  <script>
+    // Apply the saved theme before the page paints.
+    let t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  </script>
+</head>
+<body>
+  <header class="topo">
+    <div class="container topo-linha">
+      <a class="marca" href="https://lucasvieira.tech">
+        <!-- Mesma marca da seção Projetos do site: grafo de 4 nós com o nó de destaque azul. -->
+        <svg class="monograma" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1F3A6B"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8.5L17.5 23" stroke="#9AA1AC" stroke-width="1.8"/><path d="M9 8.5V22.5H17.5L24 10" stroke="#F6F4EF" stroke-width="2.4"/></g><circle cx="9" cy="8.5" r="2.6" fill="#F6F4EF"/><circle cx="9" cy="22.5" r="2.6" fill="#F6F4EF"/><circle cx="24" cy="10" r="2.6" fill="#F6F4EF"/><circle cx="17.5" cy="23" r="4" fill="#8FB2EC"/></svg>
+        <span>lucasvieira.tech</span>
+      </a>
+      <nav>
+        <a href="https://github.com/lucasnvieira/previsao-carga-ons">GitHub</a>
+        <a href="https://github.com/lucasnvieira/previsao-carga-ons/tree/main/src">Código dos modelos</a>
+        <a class="tema idioma" href="en/" hreflang="en" lang="en" aria-label="Read in English">EN</a>
+        <button class="tema" type="button" aria-label="Alternar tema claro e escuro">
+          <svg class="icone-lua" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
+          <svg class="icone-sol" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="container capa">
+      <p class="mono rotulo">Séries temporais · Setor elétrico</p>
+      <h1>Carga de energia em 2027</h1>
+      <p class="linha-fina">A carga do Sistema Interligado Nacional em 2027 vai passar da projeção oficial do planejamento? Com que chance, e quanto vale planejar?</p>
+      <p class="mono meta">Dezembro de 2026 · Python · statsmodels · LightGBM · Chronos · GitHub Actions</p>
+
+      <div class="tiles">
+        <div class="tile"><p class="tile-rotulo">Projeção oficial para 2027</p><p class="tile-valor">88.785 <small>MWmed</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Previsão central dos modelos</p><p class="tile-valor">88.751 <small>MWmed</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Chance de passar da projeção oficial</p><p class="tile-valor">49<small>%</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Modelos comparados em 11 anos de backtest</p><p class="tile-valor">8</p></div>
+      </div>
+      <p class="nota-tiles">Carga média anual do SIN em MW médios. Dados do ONS até novembro de 2026.</p>
+    </section>
+
+    <section class="container passo" id="pergunta">
+      <p class="mono numero">01</p>
+      <div class="passo-corpo">
+        <h2>A pergunta e a meta</h2>
+        <p>Todo ano o ONS, a EPE e a CCEE publicam a projeção de carga que orienta a operação do sistema elétrico pelos cinco anos seguintes, e a revisam a cada quatro meses. Na 2ª revisão quadrimestral do PLAN 2026-2030, a carga média do SIN em 2027 ficou em <strong>88.785 MWmed</strong>, um crescimento de 4,1% sobre o que estimo para 2026.</p>
+        <p>Usei essa projeção como meta e fiz a pergunta de quem planeja: com os dados disponíveis hoje, qual a chance de a carga de 2027 passar desse número, e qual faixa de valores é razoável considerar?</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="dados">
+      <p class="mono numero">02</p>
+      <div class="passo-corpo">
+        <h2>Os dados</h2>
+        <p>O ONS publica a carga de energia em dados abertos, sob licença CC-BY. Usei duas bases, ambas baixadas do bucket público do ONS no S3 a cada execução:</p>
+        <div class="esquema">
+          <div class="tabela-card"><p class="mono">CARGA_MENSAL</p><p>carga mensal consolidada por subsistema, a mesma definição da projeção oficial</p><span>jan/2003 a set/2026, 285 meses</span></div>
+          <div class="tabela-card"><p class="mono">CURVA_CARGA_&lt;ano&gt;</p><p>carga hora a hora por subsistema, publicada todo dia</p><span>usada para outubro e novembro de 2026</span></div>
+          <div class="tabela-card"><p class="mono">PLAN 2026-2030</p><p>projeção oficial mensal e anual (ONS, EPE e CCEE)</p><span>2ª revisão quadrimestral</span></div>
+        </div>
+        <p>Antes de escolher a base, conferi as duas contra a projeção oficial. A curva horária fica abaixo da carga mensal em todos os meses de 2025 e 2026, chegando a 7,1% de diferença. Já a carga mensal bate com a projeção oficial nos meses que ela já tinha como realizados (janeiro de 2026: 84.817 MWmed na série e 84.715 na projeção). Por isso a série principal é a mensal, e a curva horária entra só para estimar os meses que o ONS ainda não consolidou.</p>
+        <p><strong>Estimativa de outubro e novembro.</strong> A carga mensal termina em setembro de 2026. Para os dois meses seguintes, apliquei ao mesmo mês de 2025 o crescimento visto na curva horária: 6,6% em outubro e 9,3% em novembro, o que dá 87.576 e 89.719 MWmed. Nos 21 meses de 2025 e 2026 em que dá para comparar, essa estimativa errou em média 1,6% para baixo.</p>
+        <p><strong>Outras formas de consultar.</strong> Os mesmos dados estão no <a href="https://dados.ons.org.br">portal de dados abertos do ONS</a>, que tem API, e no <a href="https://dados.tiago.ons.org.br/">TIAGO</a>, o assistente de IA do ONS que responde em linguagem natural e também atende agentes de IA por MCP (<a href="https://bnamericas.com/pt/feature/como-o-ons-usa-ia-para-mapear-pontos-de-acesso-e-saturacao-da-rede-eletrica">BNamericas, 09/09/2026</a>). O projeto usa o download direto porque qualquer pessoa reproduz o resultado com o mesmo código. Na seção 07, comparo respostas do TIAGO com os números do projeto.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="mmgd">
+      <p class="mono numero">03</p>
+      <div class="passo-corpo">
+        <h2>Uma quebra na série: a geração distribuída</h2>
+        <p>Desde 29 de abril de 2023, o ONS soma à carga a estimativa da micro e minigeração distribuída (MMGD), como os painéis solares em telhados. Antes disso essa energia não aparecia na carga. Na série, isso parece um salto de consumo: em maio de 2023 a carga ficou 8,0% acima de maio de 2022, depois de um abril estável.</p>
+        <p>Se ninguém tratar essa quebra, os modelos entendem o salto como crescimento e projetam alto demais. Estimei o tamanho do degrau com um modelo do crescimento anual e encontrei <strong>3,9%</strong>, com erro padrão de 2,2 pontos. Depois subi a história anterior a abril de 2023 nesse valor, para que toda a série fique na definição atual, a mesma da meta.</p>
+        <pre><code># crescimento sobre o mesmo mês do ano anterior, com o degrau como variável
+growth = y - y.shift(12)
+mmgd = step - step.shift(12)   # 1 nos 12 meses em que só o mês atual inclui a MMGD
+fit = SARIMAX(growth, exog=[mmgd, covid, dias_uteis], order=(1, 0, 1),
+              seasonal_order=(0, 0, 1, 12), trend="c").fit()</code></pre>
+        <p>Como o degrau tem incerteza, refiz a previsão final com ele um erro padrão menor e maior. A chance de passar da meta fica entre 45% e 53%, então a resposta não depende desse ajuste.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="modelos">
+      <p class="mono numero">04</p>
+      <div class="passo-corpo">
+        <h2>Oito modelos e um backtest de 11 anos</h2>
+        <p>Comparei modelos de famílias diferentes, todos sobre o logaritmo da carga mensal:</p>
+        <ul>
+          <li><strong>Ingênuo sazonal</strong> e <strong>ingênuo com crescimento</strong>: repetem o último ano, com e sem o crescimento dos últimos 12 meses. Servem de piso: um modelo que não ganha deles não vale a complexidade.</li>
+          <li><strong>SARIMA airline</strong>, (0,1,1)(0,1,1)12, o modelo clássico para séries mensais, e <strong>SARIMAX</strong> com a melhor ordem por AIC numa grade de 36 combinações. Os dois usam a proporção de dias úteis no mês (com feriados nacionais) e uma marca para o lockdown de abril a junho de 2020.</li>
+          <li><strong>LightGBM</strong>, de machine learning. Árvores não extrapolam tendência, então o alvo é o crescimento sobre o mesmo mês do ano anterior, com defasagens de 1, 2, 3, 6 e 12 meses, o mês e a variação de dias úteis. A previsão é feita mês a mês e o nível é reconstruído no fim.</li>
+          <li><strong>Chronos-Bolt</strong> e <strong>Chronos-2</strong>, modelos de base da Amazon pré-treinados em milhares de séries. Rodam sem treino (zero-shot): leem a história e devolvem quantis.</li>
+          <li><strong>Média de 4 modelos</strong>: a média simples de SARIMA airline, SARIMAX, Chronos-Bolt e Chronos-2.</li>
+        </ul>
+        <p>No backtest, cada modelo viu só os dados até setembro de um ano, de 2014 a 2024, e previu de outubro até dezembro do ano seguinte, o mesmo horizonte de 15 meses da previsão real. A medida principal é o erro da carga média do ano seguinte, que é o número da decisão.</p>
+        <div class="tabela-dados"><div>
+          <table>
+            <thead><tr><th>Modelo</th><th>MAPE mensal</th><th>Erro do ano seguinte (RMSE)</th><th>Viés anual</th></tr></thead>
+            <tbody id="tabela-backtest"></tbody>
+          </table>
+        </div></div>
+        <p>O SARIMA airline teve o menor erro anual (2,21%), seguido de perto pela média de 4 modelos (2,25%), pelo SARIMAX e pelo Chronos-2. O LightGBM ficou atrás e superestimou o ano seguinte em 1,84% na média. Os dois ingênuos erraram mais, o que mostra que os modelos acrescentam informação. Escolhi a média de 4 modelos como previsão principal: o erro é quase igual ao do melhor modelo, com viés de −0,07%, e ela não depende de uma única família.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="erros-ano"></div>
+        </div>
+        <p class="legenda">Erro da média de 4 modelos na carga média do ano seguinte, em %. Positivo quando a previsão ficou acima do realizado.</p>
+        <p>Os maiores erros foram em 2015, ano de recessão (−3,12%), e em 2023 e 2024 (−2,89% e −4,17%), quando a carga cresceu mais rápido do que a história indicava. Num ano normal, o erro fica perto de 2%.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="previsao">
+      <p class="mono numero">05</p>
+      <div class="passo-corpo">
+        <h2>A previsão para 2027</h2>
+        <p>Com os dados até novembro de 2026, a média dos modelos prevê <strong>88.751 MWmed</strong> para 2027, 4,0% acima de 2026. É praticamente o mesmo número da projeção oficial, que é 88.785.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="serie"></div>
+          <div class="legenda-grafico"><span><i class="chave real"></i>Realizado</span><span><i class="chave previsao"></i>Previsão (média de 4 modelos)</span><span><i class="chave faixa"></i>Faixa de 80%</span><span><i class="chave oficial"></i>Projeção oficial</span></div>
+        </div>
+        <p class="legenda">Carga mensal do SIN em MWmed. Os círculos vazados são outubro e novembro de 2026, estimados pela curva horária. A faixa vem dos erros do backtest em cada horizonte.</p>
+        <p>Para virar probabilidade, usei o erro anual do backtest (2,25%) como incerteza em torno da previsão. A projeção oficial cai quase no meio da distribuição:</p>
+        <div class="grafico">
+          <div class="area-grafico" id="distribuicao"></div>
+        </div>
+        <p class="legenda">Distribuição da carga média de 2027. A área em azul é a chance de passar da projeção oficial.</p>
+        <div class="tabela-dados"><div>
+          <table>
+            <thead><tr><th>Modelo</th><th>Carga em 2027 (MWmed)</th><th>Chance acima da meta</th><th>Sem outubro e novembro</th></tr></thead>
+            <tbody id="tabela-previsao"></tbody>
+          </table>
+        </div></div>
+        <p><strong>Os dois meses mais recentes mudam a resposta.</strong> Com a carga consolidada só até setembro, a média dos modelos previa 86.545 MWmed e 13% de chance. Outubro e novembro vieram fortes (6,6% e 9,3% acima de 2025 na curva horária) e levaram a chance para 49%. Isso mostra por que vale atualizar a previsão com os dados diários, mesmo antes da consolidação mensal.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="resposta">
+      <p class="mono numero">06</p>
+      <div class="passo-corpo">
+        <h2>Resposta e recomendação</h2>
+        <div class="resposta">
+          <p>A chance de a carga do SIN em 2027 passar da projeção oficial de 88.785 MWmed é de <strong>49%</strong>. A projeção oficial é uma boa estimativa central. Para cobrir 9 em cada 10 cenários, o planejamento deve considerar até <strong>91.320 MWmed</strong>. O cenário baixo, de 1 em 10, fica em 86.254 MWmed.</p>
+        </div>
+        <ul>
+          <li><strong>Usar a projeção oficial como valor central.</strong> Ela coincide com a previsão independente dos modelos, feita só com a série histórica.</li>
+          <li><strong>Planejar a folga pelo cenário alto.</strong> Em operação, faltar energia custa mais do que sobrar, então a reserva deve olhar para os 91.320 MWmed, 2,9% acima da meta.</li>
+          <li><strong>Revisar com os dados diários.</strong> Dois meses fortes mudaram a chance de 13% para 49%. A previsão deve ser refeita a cada mês com a curva horária, e o código deste projeto faz isso com um comando.</li>
+          <li><strong>2026 está no rumo da projeção.</strong> De janeiro a setembro, a carga realizada (84.185 MWmed) ficou 0,3% acima da projeção oficial para o período, e o ano deve fechar perto de 85.323 MWmed.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="container passo" id="tiago">
+      <p class="mono numero">07</p>
+      <div class="passo-corpo">
+        <h2>Validação com o TIAGO</h2>
+        <p>No fim do projeto fiz cinco perguntas ao <a href="https://dados.tiago.ons.org.br/">TIAGO</a>, em 04/12/2026, e comparei as respostas com os números calculados aqui a partir dos mesmos arquivos. O TIAGO mostra o SQL que roda, e ele lê o mesmo bucket do ONS no S3 que este projeto usa.</p>
+        <div class="tabela-dados"><div>
+          <table class="tabela-tiago">
+            <thead><tr><th>Pergunta</th><th>Este projeto</th><th>TIAGO</th><th>O que aconteceu</th></tr></thead>
+            <tbody>
+              <tr><td>Carga do SIN em setembro de 2026</td><td>84.021 MWmed</td><td>21.005 MWmed</td><td>Fez a média dos quatro subsistemas em vez da soma (84.021 ÷ 4). Quando apontei o erro, refez e chegou a 84.021</td></tr>
+              <tr><td>Carga de cada subsistema em setembro de 2026 e a soma</td><td>soma de 84.021 MWmed</td><td>disse que 2026 não estava disponível e mostrou setembro de 2024 em GWh</td><td>O SQL já foi escrito para 2024, então 2026 nunca foi consultado e o aviso era falso. Na pergunta anterior, ele tinha lido setembro de 2026 da mesma base. Os valores de 2024 batem com o arquivo, convertidos com 730 horas no mês (setembro tem 720)</td></tr>
+              <tr><td>Hora de maior carga do SIN em novembro de 2026</td><td>25/11 às 11h, 107.009 MW</td><td>resposta bloqueada pela checagem de integridade do próprio TIAGO</td><td>O SQL pegou a maior linha de um subsistema, sem somar por hora</td></tr>
+              <tr><td>Carga média do SIN em 2025</td><td>81.888 MWmed</td><td>os 12 meses certos; média anual de 1.006.668 MWmed</td><td>Meses idênticos ao arquivo. O total não é a média nem a soma dos meses (982.655)</td></tr>
+              <tr><td>Projeção oficial para 2027</td><td>88.785 MWmed (PLAN)</td><td>informou que não há projeção na base</td><td>Correto: a projeção não faz parte dos dados abertos do ONS</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <p>Os valores lidos direto dos arquivos bateram em todos os casos, mas as agregações entre subsistemas erraram em três de quatro perguntas. O TIAGO é útil para descobrir qual base usar e explorar os dados rápido. Ele aceita correção, mas só quando alguém aponta o erro. Para um número que vai para uma decisão, vale abrir o SQL da resposta e conferir se a soma, o período e a unidade estão certos.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="limitacoes">
+      <p class="mono numero">08</p>
+      <div class="passo-corpo">
+        <h2>Limitações e próximos passos</h2>
+        <ul>
+          <li>Os modelos usam só a própria série e o calendário. Temperatura, atividade econômica e a entrada de data centers e de geração distribuída, que a <a href="https://cenarioenergia.com.br/2026/04/09/carga-de-energia-no-brasil-deve-crescer-4-ao-ano-ate-2030-impulsionada-por-data-centers-e-geracao-distribuida/">projeção oficial cita como motores do crescimento</a>, ficam de fora. Um próximo passo é testar essas variáveis no SARIMAX e no Chronos-2, que aceita covariáveis.</li>
+          <li>O ajuste da MMGD supõe um degrau constante. Na realidade a geração distribuída cresceu aos poucos desde 2015, então o crescimento antes de 2023 é o da carga sem MMGD.</li>
+          <li>A probabilidade vem de 11 anos de backtest, uma amostra pequena. O intervalo de 80% do SARIMA airline cobriu 91% dos meses no backtest, um pouco mais largo do que o necessário.</li>
+          <li>A estimativa de outubro e novembro pela curva horária tem erro médio de 1,6% para baixo. Quando o ONS consolidar esses meses, a previsão deve ser refeita.</li>
+        </ul>
+        <h3>Referências</h3>
+        <ul class="referencias">
+          <li>ONS, dados abertos: carga de energia mensal e curva de carga horária. <a href="https://dados.ons.org.br">dados.ons.org.br</a>, licença <a href="http://www.opendefinition.org/licenses/cc-by">CC-BY</a>. Alterações feitas: soma dos subsistemas, médias mensais da curva horária e ajuste da quebra de abril de 2023.</li>
+          <li>ONS, EPE e CCEE. <a href="https://www.ccee.org.br/documents/80415/35709994/2Rev%20PLAN%202026-2030%20%E2%80%93%20Previs%C3%B5es%20mensais%20de%20energia%20com%20MMGD%20(site)_VF.pdf/18f81be2-f445-f531-cfb5-55c34984fb2b">Previsões mensais de energia com MMGD, 2ª Revisão Quadrimestral do PLAN 2026-2030</a>.</li>
+          <li>Ansari et al., Chronos: Learning the Language of Time Series. <a href="https://github.com/amazon-science/chronos-forecasting">github.com/amazon-science/chronos-forecasting</a></li>
+          <li>Hyndman e Athanasopoulos, Forecasting: Principles and Practice, 3ª edição. <a href="https://otexts.com/fpp3/">otexts.com/fpp3</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container rodape">
+    <p>Lucas Vieira · <a href="https://lucasvieira.tech">lucasvieira.tech</a> · <a href="https://github.com/lucasnvieira/previsao-carga-ons">código-fonte</a> · sem vínculo com o ONS, a EPE ou a CCEE · dados do ONS sob licença CC-BY</p>
+    <p>Usei o Claude Code como ferramenta para escrever o código e revisar o texto. Eu defini o tema e a pergunta, orientei o trabalho e revisei os resultados.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
