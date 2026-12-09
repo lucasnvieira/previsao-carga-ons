@@ -65,7 +65,7 @@ Dados do [ONS](https://dados.ons.org.br) sob licença [CC-BY](http://www.opendef
 
 ## Contexto
 
-Em 2026 fiz um projeto de previsão de receita num curso da Udacity, com oito modelos de ARIMA a N-BEATS e Chronos contra uma meta. Aqui apliquei a mesma abordagem a uma série pública brasileira, com uma meta oficial de verdade e um backtest mais longo.
+Em 2026 fiz um projeto de previsão de receita num curso da Udacity, com oito modelos de ARIMA a N-BEATS e Chronos contra uma meta. Aqui apliquei a mesma abordagem a uma série pública brasileira, com uma meta oficial e um backtest mais longo.
 
 ## Limitações e próximos passos
 

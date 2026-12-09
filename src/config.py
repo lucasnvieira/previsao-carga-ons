@@ -3,11 +3,13 @@
 Every number that comes from outside the ONS series (the official projection) is written
 here once, with its source, so the scripts never hardcode it twice.
 """
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "data" / "raw"
-PROCESSED = ROOT / "data" / "processed"
+DATA = Path(os.environ.get("ONS_DATA_DIR", ROOT / "data")).resolve()
+RAW = DATA / "raw"
+PROCESSED = DATA / "processed"
 ANALYSIS = ROOT / "analysis"
 APP = ROOT / "app"
 

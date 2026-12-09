@@ -29,9 +29,11 @@ def monthly_load() -> pd.Series:
 
 
 def hourly_load() -> pd.Series:
-    """SIN mean load per month from the hourly curve, keeping only months with every hour."""
-    frames = [pd.read_parquet(p) for p in sorted(RAW.glob("CURVA_CARGA_*.parquet"))]
-    df = pd.concat(frames, ignore_index=True)
+    """SIN mean load per month from the hourly curve, allowing up to six missing hours."""
+    paths = sorted(RAW.glob("CURVA_CARGA_*.parquet"))
+    if not paths:
+        raise FileNotFoundError(f"No CURVA_CARGA_<year>.parquet files in {RAW}; see src/config.py for the source URLs")
+    df = pd.concat([pd.read_parquet(p) for p in paths], ignore_index=True)
     df["value"] = pd.to_numeric(df["val_cargaenergiahomwmed"], errors="coerce")
     df["t"] = pd.to_datetime(df["din_instante"])
     hours = df.groupby("t").agg(value=("value", "sum"), n=("value", "count"))
