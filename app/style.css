@@ -299,3 +299,11 @@ tr.destaque td { font-weight: 600; }
 .resposta { background: var(--destaque-suave); border-radius: var(--raio); padding: 1rem 1.2rem; margin: 0 0 1.25rem; }
 .resposta p:last-child { margin: 0; }
 .tabela-tiago td, .tabela-tiago th { text-align: left; vertical-align: top; }
+
+/* Header links with an icon (GitHub, Tableau). On phones only the icon stays. */
+.nav-icone { display: inline-flex; align-items: center; gap: 0.35rem; }
+.nav-icone .icone-link { flex: none; }
+@media (max-width: 640px) {
+  .topo nav a.nav-icone { display: inline-flex; }
+  .nav-icone span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
