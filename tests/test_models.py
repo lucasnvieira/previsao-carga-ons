@@ -1,4 +1,6 @@
 """Testes de src/models.py: calendário, degrau da MMGD e os modelos que rodam sem o Chronos."""
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -117,3 +119,32 @@ def test_modelos_registrados_sem_chronos_aceitam_a_mesma_assinatura():
     for nome in ["Ingênuo sazonal", "Ingênuo com crescimento", "SARIMA airline", "LightGBM"]:
         fc = models.MODELS[nome](y, fut)
         assert list(fc["mean"].index) == list(fut), nome
+
+
+def test_sarimax_auto_sem_nenhum_ajuste_falha_com_mensagem_clara(monkeypatch):
+    class Falha:
+        def __init__(self, *a, **k):
+            pass
+
+        def fit(self, *a, **k):
+            raise np.linalg.LinAlgError("matriz singular")
+
+    monkeypatch.setattr(models, "SARIMAX", Falha)
+    y = serie(fim="2020-09-01")
+    with pytest.raises(RuntimeError, match="SARIMAX"):
+        models.sarimax_auto(y, futuro(y, 3))
+
+
+def test_sarimax_auto_sem_nenhum_ajuste_que_converge_falha_com_mensagem_clara(monkeypatch):
+    # Ajuste que roda, mas não converge, fica fora da grade: se nenhum converge, o erro diz isso.
+    class NaoConverge:
+        def __init__(self, *a, **k):
+            pass
+
+        def fit(self, *a, **k):
+            return SimpleNamespace(aic=0.0, mle_retvals={"converged": False})
+
+    monkeypatch.setattr(models, "SARIMAX", NaoConverge)
+    y = serie(fim="2020-09-01")
+    with pytest.raises(RuntimeError, match="convergence"):
+        models.sarimax_auto(y, futuro(y, 3))
