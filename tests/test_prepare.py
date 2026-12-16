@@ -137,3 +137,12 @@ def test_main_estima_so_os_meses_sem_carga_consolidada(pastas):
     # Nowcast = carga de nov/2024 x crescimento da curva horária (44 / 40).
     assert out.loc["2025-11-01", "nowcast"] == pytest.approx(4 * 101.0 * 44 / 40)
     assert out["nowcast"].drop(pd.Timestamp("2025-11-01")).isna().all()
+
+
+def test_horario_ignora_linhas_fora_dos_quatro_subsistemas(pastas):
+    raw, _ = pastas
+    # Uma linha a mais por hora (um total do SIN, por exemplo) não pode apagar a curva horária.
+    df = horario("2024-01-01", "2024-02-01")
+    total = df.groupby("din_instante", as_index=False)["val_cargaenergiahomwmed"].sum().assign(id_subsistema="SIN")
+    pd.concat([df, total], ignore_index=True).to_parquet(raw / "CURVA_CARGA_2024.parquet")
+    assert prepare.hourly_load()["2024-01-01"] == pytest.approx(40.0)

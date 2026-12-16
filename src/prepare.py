@@ -39,6 +39,8 @@ def hourly_load() -> pd.Series:
     if not paths:
         raise FileNotFoundError(f"No CURVA_CARGA_<year>.parquet files in {RAW}; see src/config.py for the source URLs")
     df = pd.concat([pd.read_parquet(p) for p in paths], ignore_index=True)
+    # Only the four subsystems: an extra row per hour (a SIN total, say) would drop every hour below.
+    df = df[df["id_subsistema"].isin(SUBSYSTEMS)].copy()
     df["value"] = pd.to_numeric(df["val_cargaenergiahomwmed"], errors="coerce")
     df["t"] = pd.to_datetime(df["din_instante"])
     hours = df.groupby("t").agg(value=("value", "sum"), n=("value", "count"))
