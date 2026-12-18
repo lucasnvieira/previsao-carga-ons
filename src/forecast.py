@@ -5,9 +5,10 @@ Outputs: data/processed/forecast.parquet (monthly forecasts per model and varian
          data/processed/forecast_summary.parquet (one row per model and variant)
 Usage:   python src/forecast.py
 
-Two variants: "consolidado" uses only the published monthly load (to September 2026), the same
-setup as the backtest. "com_nowcast" also uses October and November 2026 estimated from the
-hourly curve, which ONS publishes every day.
+Two variants: "consolidado" uses only the published monthly load (to September 2026 in the
+published run, see CUTOFF in config.py), the same setup as the backtest. "com_nowcast" also uses
+the next months estimated from the hourly curve, which ONS publishes every day (October and
+November 2026 in the published run).
 """
 import numpy as np
 import pandas as pd

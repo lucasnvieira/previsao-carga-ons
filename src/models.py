@@ -174,6 +174,9 @@ def lightgbm(y: pd.Series, future: pd.DatetimeIndex) -> dict:
 
 
 _CHRONOS = {}
+# Model weights of the published run (Hugging Face commits), so a new upload does not change results.
+CHRONOS_REVISIONS = {"amazon/chronos-bolt-base": "64e60f42d25e2774fb7b95e1f6ea8d9999d6dcd3",
+                     "amazon/chronos-2": "915ec4364a8c2ad819c5cbfaf17fb092943969b0"}
 
 
 def chronos(y: pd.Series, future: pd.DatetimeIndex, name: str = "amazon/chronos-bolt-base") -> dict:
@@ -182,7 +185,8 @@ def chronos(y: pd.Series, future: pd.DatetimeIndex, name: str = "amazon/chronos-
     from chronos import BaseChronosPipeline
 
     if name not in _CHRONOS:
-        _CHRONOS[name] = BaseChronosPipeline.from_pretrained(name, device_map="cpu", torch_dtype=torch.float32)
+        _CHRONOS[name] = BaseChronosPipeline.from_pretrained(name, revision=CHRONOS_REVISIONS[name], device_map="cpu",
+                                                             torch_dtype=torch.float32)
     pipe = _CHRONOS[name]
     context = torch.tensor(np.exp(y.values), dtype=torch.float32)
     if "chronos-2" in name:

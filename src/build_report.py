@@ -13,6 +13,15 @@ from scipy.stats import norm
 from config import ANALYSIS, APP, OFFICIAL, PROCESSED, STEP_FIRST_VERSION, TARGET, TARGET_YEAR, hour_weighted_by, hour_weighted_mean
 
 MAIN_MODEL, MAIN_VARIANT = "Média de 4 modelos", "com_nowcast"
+MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
+                "outubro", "novembro", "dezembro"]
+
+
+def meses(index: pd.DatetimeIndex, longos: bool = False) -> str:
+    """Consecutive months of one year as text: "dez", "out e nov", "jan a set"."""
+    nomes = [(MESES_LONGOS if longos else MESES)[t.month - 1] for t in index]
+    return " e ".join(nomes) if len(nomes) <= 2 else f"{nomes[0]} a {nomes[-1]}"
 
 
 def official_months(year: int, n: int = 12) -> pd.Series:
@@ -51,8 +60,20 @@ def main() -> None:
     y2026 = pd.concat([load.loc["2026"], nowcast, main_fc.loc["2026"]])
     est_2026 = hour_weighted_mean(y2026)
     off26 = OFFICIAL["annual"][2026]
-    jan_sep_off = hour_weighted_mean(official_months(2026, 9))
-    jan_sep = hour_weighted_mean(load.loc["2026-01":"2026-09"])
+    # The months of each kind come from the data (cut in prepare.py), so the text follows the cutoff.
+    real26 = load[load.index.year == 2026]
+    prev26 = main_fc[main_fc.index.year == 2026]
+    real26_off = hour_weighted_mean(official_months(2026, len(real26)))
+    real26_mean = hour_weighted_mean(real26)
+    plural = lambda n: "s" if n > 1 else ""
+    partes_2026 = [f"{meses(real26.index)} realizado{plural(len(real26))}"]
+    if len(nowcast):
+        partes_2026.append(f"{meses(nowcast.index)} pelo nowcast")
+    if len(prev26):
+        partes_2026.append(f"{meses(prev26.index)} previsto{plural(len(prev26))}")
+    anos_base = sorted({t.year - 1 for t in nowcast.index})
+    base_nowcast = f"de {anos_base[0]}" if len(anos_base) == 1 else "do ano anterior"
+    from backtest import ORIGINS
     step, step_se = float(main_row.step), float(main_row.step_se)
     lag = df.shift(12)
     nc_err = ((lag["load"] * df["hourly"] / lag["hourly"]) / df["load"] - 1).dropna() * 100
@@ -102,33 +123,34 @@ def main() -> None:
         "## Dados",
         f"- Série mensal consolidada do SIN: {load.index[0]:%m/%Y} a {load.index[-1]:%m/%Y} ({len(load)} meses).",
         f"- Nowcast pela curva horária: " + ", ".join(f"{t:%m/%Y} = {mw(v)} MWmed" for t, v in nowcast.items()) + ".",
-        f"- Crescimento na curva horária sobre o mesmo mês de 2025: " + ", ".join(
+        f"- Crescimento na curva horária sobre o mesmo mês {base_nowcast}: " + ", ".join(
             f"{t:%m/%Y} {pct((df.loc[t, 'hourly'] / df.loc[t - pd.DateOffset(months=12), 'hourly'] - 1) * 100)}%" for t in nowcast.index) + ".",
         f"- Erro da estimativa pela curva horária nos meses comparáveis ({nc_err.index[0]:%m/%Y} a {nc_err.index[-1]:%m/%Y}, {len(nc_err)} meses): média {pct(nc_err.mean())}%, desvio {pct(nc_err.std())} p.p.",
         f"- Diferença da curva horária para a carga mensal em 2025 e 2026: até {pct(gap.max())}% abaixo.",
         f"- Maio de 2023 sobre maio de 2022 (carga mensal): {pct((load['2023-05-01'] / load['2022-05-01'] - 1) * 100)}%; abril: {pct((load['2023-04-01'] / load['2022-04-01'] - 1) * 100)}%.",
         f"- Degrau da inclusão da MMGD (abril de 2023): {pct(step * 100)}% (erro padrão {pct(step_se * 100)} p.p.), com o ajuste levado até convergir.",
-        "- Médias de vários meses (anos, jan a set) ponderadas pelas horas de cada mês, como na projeção oficial: "
+        f"- Médias de vários meses (anos, {meses(real26.index)}) ponderadas pelas horas de cada mês, como na projeção oficial: "
         f"com os meses oficiais, dá {mw(hour_weighted_mean(official_months(2026)))} MWmed em 2026 e "
         f"{mw(hour_weighted_mean(official_months(2027)))} em 2027 (média simples: "
         f"{mw(official_months(2026).mean())} e {mw(official_months(2027).mean())}).",
         "",
         "## Meta e 2026",
         f"- Projeção oficial para {TARGET_YEAR} ({OFFICIAL['source']}): {mw(TARGET)} MWmed.",
-        f"- Projeção oficial para 2026: {mw(off26)} MWmed. Média oficial de jan a set de 2026: {mw(jan_sep_off)}; realizado: {mw(jan_sep)} ({pct((jan_sep / jan_sep_off - 1) * 100)}%).",
-        f"- 2026 estimado (jan a set realizados, out e nov pelo nowcast, dez previsto): {mw(est_2026)} MWmed.",
+        f"- Projeção oficial para 2026: {mw(off26)} MWmed. Média oficial de {meses(real26.index)} de 2026: {mw(real26_off)}; realizado: {mw(real26_mean)} ({pct((real26_mean / real26_off - 1) * 100)}%).",
+        f"- 2026 estimado ({', '.join(partes_2026)}): {mw(est_2026)} MWmed.",
         f"- Crescimento implícito na meta sobre o 2026 estimado: {pct((TARGET / est_2026 - 1) * 100)}%.",
         "",
         f"## Resposta ({MAIN_MODEL}, com nowcast)",
         f"- Carga média prevista para {TARGET_YEAR}: {mw(main_row.annual)} MWmed ({pct((main_row.annual / est_2026 - 1) * 100)}% sobre 2026).",
         f"- Chance de passar de {mw(TARGET)} MWmed: {p(main_row.p_above)}.",
         f"- Faixa de 80% (P10 a P90): {mw(main_row.p10)} a {mw(main_row.p90)} MWmed.",
-        f"- Sem o nowcast de outubro e novembro: {mw(cons_row.annual)} MWmed e chance de {p(cons_row.p_above)}.",
+        f"- Sem o nowcast de {meses(nowcast.index, longos=True)}: {mw(cons_row.annual)} MWmed e chance de {p(cons_row.p_above)}.",
         f"- Degrau da MMGD um erro padrão menor: chance de {p(sens.loc['degrau_menor', 'p_above'])}; maior: {p(sens.loc['degrau_maior', 'p_above'])}.",
         f"- Com o degrau de {pct(STEP_FIRST_VERSION * 100)}% da primeira versão (ajuste parado antes de convergir): "
         f"{mw(sens.loc['degrau_primeira_versao', 'annual'])} MWmed e chance de {p(sens.loc['degrau_primeira_versao', 'p_above'])}.",
         "",
-        "## Backtest (origens em setembro de 2014 a 2024, 15 meses à frente)",
+        f"## Backtest (origens em {MESES_LONGOS[ORIGINS[0].month - 1]} de {ORIGINS[0].year} a {ORIGINS[-1].year}, "
+        f"{24 - ORIGINS[0].month} meses à frente)",
         "",
         "| Modelo | MAPE mensal | Erro do ano seguinte (RMSE) | Viés anual | 2027 (MWmed) | Chance acima da meta | Sem nowcast |",
         "|---|---|---|---|---|---|---|",

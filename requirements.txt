@@ -1,11 +1,14 @@
-pandas>=2.2
-pyarrow>=15
-numpy>=2.0
-scipy>=1.13
-statsmodels>=0.14
-scikit-learn>=1.5
-lightgbm>=4.5
-holidays>=0.60
+# Versions of the published run (18/12/2026), Python 3.12 or newer. statsmodels must be 0.15 or
+# newer: forecast.py passes rng= to simulate.
+pandas==3.1.2
+pyarrow==26.0.1
+numpy==2.5.5
+scipy==1.18.1
+statsmodels==0.15.0
+scikit-learn==1.10.0
+lightgbm==4.7.0
+holidays==0.111
 # Chronos models (downloads weights from Hugging Face on the first run; CPU is enough)
-chronos-forecasting>=2.2
-torch>=2.4
+chronos-forecasting==3.0.0
+torch==2.16.0
+transformers==5.27.1

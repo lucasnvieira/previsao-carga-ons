@@ -18,6 +18,8 @@ import pandas as pd
 from config import PROCESSED, hour_weighted_by
 from models import MODELS, adjust, estimate_step
 
+# September matches the last consolidated month of the published run (CUTOFF in config.py).
+# A run with a later cutoff should move the origins with it, as a change of method.
 ORIGINS = [pd.Timestamp(f"{y}-09-01") for y in range(2014, 2025)]
 
 

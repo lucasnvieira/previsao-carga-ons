@@ -36,6 +36,13 @@ OFFICIAL = {
     "monthly_2026": [84715, 88414, 88283, 85758, 82344, 80122, 78735, 81580, 85118, 87447, 88998, 88687],
     "monthly_2027": [91144, 93777, 92817, 89452, 86663, 84332, 83891, 85698, 88678, 89811, 89705, 89844],
 }
+# Data cut of the published run (files downloaded on 18/12/2026): consolidated monthly load up to
+# "load" and hourly curve up to "hourly". prepare.py drops later months, so a new download gives the
+# published numbers again, and it warns when ONS revised the months it keeps ("fingerprint").
+# For a new run, ONS_CUTOFF=latest uses every month in the files and prints the values to write here.
+CUTOFF = {"downloaded": "2026-12-18", "load": "2026-09", "hourly": "2026-11", "fingerprint": "9c16d5f0222d"}
+LATEST = os.environ.get("ONS_CUTOFF", "").strip().lower() == "latest"
+
 # MMGD step published in the first version (04/12/2026), from a fit that stopped before converging.
 # Kept only as a sensitivity of the main forecast.
 STEP_FIRST_VERSION = 0.039

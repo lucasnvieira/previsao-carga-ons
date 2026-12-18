@@ -17,5 +17,6 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install pandas pyarrow numpy scipy statsmodels scikit-learn lightgbm holidays
+      # Without the Chronos packages, at the versions pinned in requirements.txt.
+      - run: pip install -c requirements.txt pandas pyarrow numpy scipy statsmodels scikit-learn lightgbm holidays
       - run: ./run_all.sh --skip-chronos
