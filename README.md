@@ -58,6 +58,8 @@ pip install -r requirements.txt
 ./run_all.sh --skip-chronos  # verificação rápida, sem os modelos Chronos
 ```
 
+Por padrão, a execução usa o corte da rodada publicada (arquivos de 18/12/2026: carga consolidada até setembro e curva horária até novembro de 2026), então os números se repetem mesmo com arquivos mais novos. Se o ONS revisar algum mês antes do corte, o `prepare.py` avisa. Para uma rodada nova, `ONS_CUTOFF=latest ./run_all.sh` usa todos os meses baixados e mostra os valores para o `CUTOFF` de `src/config.py`. O `requirements.txt` fixa as versões da rodada publicada (Python 3.12 ou mais novo).
+
 O GitHub Actions baixa os dados mais recentes e roda o backtest sem o Chronos a cada push, e publica o relatório da pasta `app/` no GitHub Pages.
 
 ## Dados e licença
@@ -97,6 +99,6 @@ A monthly load forecast with ONS open data. Eight models (naive baselines, SARIM
 - **TIAGO reads the same files but gets aggregations wrong.** In five questions to the ONS AI assistant, values read straight from the files matched, but sums across subsystems were wrong in three of four cases (for example 21,005 instead of 84,021 for September 2026).
 - **Good simple models beat complex ones.** SARIMA airline had the lowest next-year error (2.12%), close to the 4-model average (2.13%), Chronos-2 and SARIMAX. LightGBM missed by 2.89% and the naive baselines by 3.46% to 4.32%.
 
-**Stack:** Python, pandas, statsmodels, LightGBM, Chronos (Amazon), GitHub Actions, HTML/SVG. **Data:** [ONS open data](https://dados.ons.org.br), CC-BY, downloaded at run time and not stored in the repository; changes made: subsystems summed, hourly curve averaged by month, April 2023 break adjusted. No affiliation with ONS, EPE or CCEE.
+**Stack:** Python, pandas, statsmodels, LightGBM, Chronos (Amazon), GitHub Actions, HTML/SVG. **Data:** [ONS open data](https://dados.ons.org.br), CC-BY, downloaded at run time and not stored in the repository (a run repeats the cut of the published one, files of 18 December 2026, unless `ONS_CUTOFF=latest`); changes made: subsystems summed, hourly curve averaged by month, April 2023 break adjusted. No affiliation with ONS, EPE or CCEE.
 
 **AI use:** I used Claude Code (Anthropic) as a tool in this project, to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.

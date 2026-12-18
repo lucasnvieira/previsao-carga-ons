@@ -5,11 +5,16 @@ Outputs: data/processed/sin_monthly.parquet with one row per month:
          load      consolidated monthly load (MWmed), NaN where ONS has not published it yet
          hourly    mean of the hourly curve (MWmed), complete months only
          nowcast   load estimated for unpublished months that the hourly curve already covers
+         Months after the cut of the published run (CUTOFF in config.py) are left out, unless
+         ONS_CUTOFF=latest.
 Usage:   python src/prepare.py
 """
+import hashlib
+import os
+
 import pandas as pd
 
-from config import PROCESSED, RAW, START
+from config import CUTOFF, LATEST, PROCESSED, RAW, START
 
 SUBSYSTEMS = {"N", "NE", "S", "SE"}
 
@@ -44,9 +49,19 @@ def hourly_load() -> pd.Series:
     return month["mean"].where(month["count"] >= expected - 6)
 
 
+def fingerprint(out: pd.DataFrame) -> str:
+    """Short hash of the monthly values kept (rounded), to notice when ONS revises past months."""
+    cell = lambda v: "" if pd.isna(v) else f"{v:.2f}"
+    text = "\n".join(f"{t:%Y-%m};{cell(r['load'])};{cell(r['hourly'])}" for t, r in out[["load", "hourly"]].iterrows())
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
 def main() -> None:
     load = monthly_load()
     hourly = hourly_load()
+    if not LATEST:
+        # Same months as the published run, even after ONS publishes newer ones.
+        load, hourly = load.loc[:CUTOFF["load"]], hourly.loc[:CUTOFF["hourly"]]
     out = pd.DataFrame({"load": load, "hourly": hourly}).loc[START:]
     out.index.name = "month"
     # Nowcast: same month of last year (consolidated) times the growth seen in the hourly curve.
@@ -59,6 +74,14 @@ def main() -> None:
     last = out["load"].last_valid_index()
     print(f"consolidated load: {out.index[0]:%Y-%m} to {last:%Y-%m} ({out['load'].notna().sum()} months)")
     print("nowcast:", {f"{k:%Y-%m}": round(v) for k, v in out["nowcast"].dropna().items()})
+    fp = fingerprint(out)
+    if LATEST:
+        print(f'ONS_CUTOFF=latest. To repeat this run later, write in CUTOFF (src/config.py): "load": "{last:%Y-%m}", '
+              f'"hourly": "{out["hourly"].last_valid_index():%Y-%m}", "fingerprint": "{fp}" and the download date.')
+    elif fp != CUTOFF["fingerprint"]:
+        msg = (f"the ONS data up to the cutoff differ from the published run (files of {CUTOFF['downloaded']}). "
+               "ONS revised past months, so the numbers will not match the published ones.")
+        print(("::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "WARNING: ") + msg)
 
 
 if __name__ == "__main__":
