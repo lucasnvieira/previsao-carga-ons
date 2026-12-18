@@ -47,8 +47,8 @@
 
       <div class="tiles">
         <div class="tile"><p class="tile-rotulo">Projeção oficial para 2027</p><p class="tile-valor">88.785 <small>MWmed</small></p></div>
-        <div class="tile"><p class="tile-rotulo">Previsão central dos modelos</p><p class="tile-valor">88.751 <small>MWmed</small></p></div>
-        <div class="tile"><p class="tile-rotulo">Chance de passar da projeção oficial</p><p class="tile-valor">49<small>%</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Previsão central dos modelos</p><p class="tile-valor">88.567 <small>MWmed</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Chance de passar da projeção oficial</p><p class="tile-valor">45<small>%</small></p></div>
         <div class="tile"><p class="tile-rotulo">Modelos comparados em 11 anos de backtest</p><p class="tile-valor">8</p></div>
       </div>
       <p class="nota-tiles">Carga média anual do SIN em MW médios. Dados do ONS até novembro de 2026.</p>
@@ -74,7 +74,8 @@
           <div class="tabela-card"><p class="mono">PLAN 2026-2030</p><p>projeção oficial mensal e anual (ONS, EPE e CCEE)</p><span>2ª revisão quadrimestral</span></div>
         </div>
         <p>Antes de escolher a base, conferi as duas contra a projeção oficial. A curva horária fica abaixo da carga mensal em todos os meses de 2025 e 2026, chegando a 7,1% de diferença. Já a carga mensal bate com a projeção oficial nos meses que ela já tinha como realizados (janeiro de 2026: 84.817 MWmed na série e 84.715 na projeção). Por isso a série principal é a mensal, e a curva horária entra só para estimar os meses que o ONS ainda não consolidou.</p>
-        <p><strong>Estimativa de outubro e novembro.</strong> A carga mensal termina em setembro de 2026. Para os dois meses seguintes, apliquei ao mesmo mês de 2025 o crescimento visto na curva horária: 6,6% em outubro e 9,3% em novembro, o que dá 87.576 e 89.719 MWmed. Nos 21 meses de 2025 e 2026 em que dá para comparar, essa estimativa errou em média 1,6% para baixo.</p>
+        <p><strong>Média do ano.</strong> Como na projeção oficial, cada mês entra na média do ano com o peso das horas que tem, e fevereiro pesa menos que janeiro. Com os meses da própria projeção, essa conta dá os 84.989 MWmed de 2026 e os 88.785 de 2027; a média simples daria 85.017 e 88.818.</p>
+        <p><strong>Estimativa de outubro e novembro.</strong> A carga mensal termina em setembro de 2026. Para os dois meses seguintes, apliquei ao mesmo mês de 2025 o crescimento visto na curva horária: 6,6% em outubro e 9,3% em novembro, o que dá 87.576 e 89.706 MWmed. Nos 21 meses de 2025 e 2026 em que dá para comparar, essa estimativa errou em média 1,6% para baixo.</p>
         <p><strong>Outras formas de consultar.</strong> Os mesmos dados estão no <a href="https://dados.ons.org.br">portal de dados abertos do ONS</a>, que tem API, e no <a href="https://dados.tiago.ons.org.br/">TIAGO</a>, o assistente de IA do ONS que responde em linguagem natural e também atende agentes de IA por MCP (<a href="https://bnamericas.com/pt/feature/como-o-ons-usa-ia-para-mapear-pontos-de-acesso-e-saturacao-da-rede-eletrica">BNamericas, 09/09/2026</a>). O projeto usa o download direto porque qualquer pessoa reproduz o resultado com o mesmo código. Na seção 07, comparo respostas do TIAGO com os números do projeto.</p>
       </div>
     </section>
@@ -84,13 +85,15 @@
       <div class="passo-corpo">
         <h2>Uma quebra na série: a geração distribuída</h2>
         <p>Desde 29 de abril de 2023, o ONS soma à carga a estimativa da micro e minigeração distribuída (MMGD), como os painéis solares em telhados. Antes disso essa energia não aparecia na carga. Na série, isso parece um salto de consumo: em maio de 2023 a carga ficou 8,0% acima de maio de 2022, depois de um abril estável.</p>
-        <p>Se ninguém tratar essa quebra, os modelos entendem o salto como crescimento e projetam alto demais. Estimei o tamanho do degrau com um modelo do crescimento anual e encontrei <strong>3,9%</strong>, com erro padrão de 2,2 pontos. Depois subi a história anterior a abril de 2023 nesse valor, para que toda a série fique na definição atual, a mesma da meta.</p>
+        <p>Se ninguém tratar essa quebra, os modelos entendem o salto como crescimento e projetam alto demais. Estimei o tamanho do degrau com um modelo do crescimento anual e encontrei <strong>5,3%</strong>, com erro padrão de 3,5 pontos. Depois subi a história anterior a abril de 2023 nesse valor, para que toda a série fique na definição atual, a mesma da meta.</p>
         <pre><code># crescimento sobre o mesmo mês do ano anterior, com o degrau como variável
 growth = y - y.shift(12)
 mmgd = step - step.shift(12)   # 1 nos 12 meses em que só o mês atual inclui a MMGD
-fit = SARIMAX(growth, exog=[mmgd, covid, dias_uteis], order=(1, 0, 1),
-              seasonal_order=(0, 0, 1, 12), trend="c").fit()</code></pre>
-        <p>Como o degrau tem incerteza, refiz a previsão final com ele um erro padrão menor e maior. A chance de passar da meta fica entre 45% e 53%, então a resposta não depende desse ajuste.</p>
+modelo = SARIMAX(growth, exog=[mmgd, covid, dias_uteis], order=(1, 0, 1),
+                 seasonal_order=(0, 0, 1, 12), trend="c")
+fit = modelo.fit(method="nm", maxiter=5000)   # vai até convergir
+fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
+        <p>Como o degrau tem incerteza, refiz a previsão final com ele um erro padrão menor e maior. A chance de passar da meta fica entre 40% e 53%, então a resposta não depende desse ajuste. Na primeira versão deste relatório, o ajuste parava antes de convergir e o degrau saía 3,9%, um valor que mudava de um computador para outro. Agora ele vai até o fim; com os 3,9%, a chance seria de 48%.</p>
       </div>
     </section>
 
@@ -113,12 +116,12 @@ fit = SARIMAX(growth, exog=[mmgd, covid, dias_uteis], order=(1, 0, 1),
             <tbody id="tabela-backtest"></tbody>
           </table>
         </div></div>
-        <p>O SARIMA airline teve o menor erro anual (2,21%), seguido de perto pela média de 4 modelos (2,25%), pelo SARIMAX e pelo Chronos-2. O LightGBM ficou atrás e superestimou o ano seguinte em 1,84% na média. Os dois ingênuos erraram mais, o que mostra que os modelos acrescentam informação. Escolhi a média de 4 modelos como previsão principal: o erro é quase igual ao do melhor modelo, com viés de −0,07%, e ela não depende de uma única família.</p>
+        <p>O SARIMA airline teve o menor erro anual (2,12%), seguido de perto pela média de 4 modelos (2,13%), pelo Chronos-2 e pelo SARIMAX. O LightGBM ficou atrás e superestimou o ano seguinte em 1,99% na média. Os dois ingênuos erraram mais, o que mostra que os modelos acrescentam informação. Escolhi a média de 4 modelos como previsão principal: o erro é quase igual ao do melhor modelo, com viés de 0,03%, e ela não depende de uma única família.</p>
         <div class="grafico">
           <div class="area-grafico" id="erros-ano"></div>
         </div>
         <p class="legenda">Erro da média de 4 modelos na carga média do ano seguinte, em %. Positivo quando a previsão ficou acima do realizado.</p>
-        <p>Os maiores erros foram em 2015, ano de recessão (−3,12%), e em 2023 e 2024 (−2,89% e −4,17%), quando a carga cresceu mais rápido do que a história indicava. Num ano normal, o erro fica perto de 2%.</p>
+        <p>Os maiores erros foram em 2015, ano de recessão (−3,14%), e em 2024 (−3,99%), quando a carga cresceu mais rápido do que a história indicava. Num ano normal, o erro fica perto de 2%.</p>
       </div>
     </section>
 
@@ -126,13 +129,13 @@ fit = SARIMAX(growth, exog=[mmgd, covid, dias_uteis], order=(1, 0, 1),
       <p class="mono numero">05</p>
       <div class="passo-corpo">
         <h2>A previsão para 2027</h2>
-        <p>Com os dados até novembro de 2026, a média dos modelos prevê <strong>88.751 MWmed</strong> para 2027, 4,0% acima de 2026. É praticamente o mesmo número da projeção oficial, que é 88.785.</p>
+        <p>Com os dados até novembro de 2026, a média dos modelos prevê <strong>88.567 MWmed</strong> para 2027, 3,8% acima de 2026. É praticamente o mesmo número da projeção oficial, que é 88.785.</p>
         <div class="grafico">
           <div class="area-grafico" id="serie"></div>
           <div class="legenda-grafico"><span><i class="chave real"></i>Realizado</span><span><i class="chave previsao"></i>Previsão (média de 4 modelos)</span><span><i class="chave faixa"></i>Faixa de 80%</span><span><i class="chave oficial"></i>Projeção oficial</span></div>
         </div>
         <p class="legenda">Carga mensal do SIN em MWmed. Os círculos vazados são outubro e novembro de 2026, estimados pela curva horária. A faixa vem dos erros do backtest em cada horizonte.</p>
-        <p>Para virar probabilidade, usei o erro anual do backtest (2,25%) como incerteza em torno da previsão. A projeção oficial cai quase no meio da distribuição:</p>
+        <p>Para virar probabilidade, usei o erro anual do backtest (2,13%) como incerteza em torno da previsão. A projeção oficial cai quase no meio da distribuição:</p>
         <div class="grafico">
           <div class="area-grafico" id="distribuicao"></div>
         </div>
@@ -143,7 +146,7 @@ fit = SARIMAX(growth, exog=[mmgd, covid, dias_uteis], order=(1, 0, 1),
             <tbody id="tabela-previsao"></tbody>
           </table>
         </div></div>
-        <p><strong>Os dois meses mais recentes mudam a resposta.</strong> Com a carga consolidada só até setembro, a média dos modelos previa 86.545 MWmed e 13% de chance. Outubro e novembro vieram fortes (6,6% e 9,3% acima de 2025 na curva horária) e levaram a chance para 49%. Isso mostra por que vale atualizar a previsão com os dados diários, mesmo antes da consolidação mensal.</p>
+        <p><strong>Os dois meses mais recentes mudam a resposta.</strong> Com a carga consolidada só até setembro, a média dos modelos previa 86.406 MWmed e 10% de chance. Outubro e novembro vieram fortes (6,6% e 9,3% acima de 2025 na curva horária) e levaram a chance para 45%. Isso mostra por que vale atualizar a previsão com os dados diários, mesmo antes da consolidação mensal.</p>
       </div>
     </section>
 
@@ -152,13 +155,13 @@ fit = SARIMAX(growth, exog=[mmgd, covid, dias_uteis], order=(1, 0, 1),
       <div class="passo-corpo">
         <h2>Resposta e recomendação</h2>
         <div class="resposta">
-          <p>A chance de a carga do SIN em 2027 passar da projeção oficial de 88.785 MWmed é de <strong>49%</strong>. A projeção oficial é uma boa estimativa central. Para cobrir 9 em cada 10 cenários, o planejamento deve considerar até <strong>91.320 MWmed</strong>. O cenário baixo, de 1 em 10, fica em 86.254 MWmed.</p>
+          <p>A chance de a carga do SIN em 2027 passar da projeção oficial de 88.785 MWmed é de <strong>45%</strong>. Em relação à meta, é praticamente cara ou coroa, a mesma conclusão da primeira versão, que dava 49%. A projeção oficial é uma boa estimativa central. Para cobrir 9 em cada 10 cenários, o planejamento deve considerar até <strong>90.991 MWmed</strong>. O cenário baixo, de 1 em 10, fica em 86.209 MWmed.</p>
         </div>
         <ul>
           <li><strong>Usar a projeção oficial como valor central.</strong> Ela coincide com a previsão independente dos modelos, feita só com a série histórica.</li>
-          <li><strong>Planejar a folga pelo cenário alto.</strong> Em operação, faltar energia custa mais do que sobrar, então a reserva deve olhar para os 91.320 MWmed, 2,9% acima da meta.</li>
-          <li><strong>Revisar com os dados diários.</strong> Dois meses fortes mudaram a chance de 13% para 49%. A previsão deve ser refeita a cada mês com a curva horária, e o código deste projeto faz isso com um comando.</li>
-          <li><strong>2026 está no rumo da projeção.</strong> De janeiro a setembro, a carga realizada (84.185 MWmed) ficou 0,3% acima da projeção oficial para o período, e o ano deve fechar perto de 85.323 MWmed.</li>
+          <li><strong>Planejar a folga pelo cenário alto.</strong> Em operação, faltar energia custa mais do que sobrar, então a reserva deve olhar para os 90.991 MWmed, 2,5% acima da meta.</li>
+          <li><strong>Revisar com os dados diários.</strong> Dois meses fortes mudaram a chance de 10% para 45%. A previsão deve ser refeita a cada mês com a curva horária, e o código deste projeto faz isso com um comando.</li>
+          <li><strong>2026 está no rumo da projeção.</strong> De janeiro a setembro, a carga realizada (84.147 MWmed) ficou 0,4% acima da projeção oficial para o período, e o ano deve fechar perto de 85.296 MWmed.</li>
         </ul>
       </div>
     </section>

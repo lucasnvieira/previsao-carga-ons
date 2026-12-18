@@ -8,13 +8,13 @@ Previsão da carga mensal do SIN com dados abertos do ONS, comparando oito model
 
 ## O que encontrei
 
-- **A projeção oficial é uma boa estimativa central.** A média de 4 modelos prevê 88.751 MWmed para 2027, 4,0% acima de 2026. A chance de a carga passar da projeção oficial (88.785 MWmed) é de **49%**.
-- **Para cobrir 9 em cada 10 cenários, planejar até 91.320 MWmed**, 2,9% acima da meta. O cenário baixo, de 1 em 10, fica em 86.254 MWmed.
-- **Os dois meses mais recentes mudam a resposta.** Só com a carga consolidada até setembro de 2026, a chance era de 13%. Outubro e novembro vieram 6,6% e 9,3% acima de 2025 na curva horária e levaram a chance para 49%.
-- **A série tem uma quebra.** Desde 29/04/2023 o ONS inclui a micro e minigeração distribuída (MMGD) na carga. Estimei o degrau em 3,9% e ajustei a história. Com o degrau um erro padrão menor ou maior, a chance fica entre 45% e 53%.
-- **Modelos simples bons ganham de modelos complexos.** No backtest, o SARIMA airline teve o menor erro da média do ano seguinte (2,21%), quase igual à média de 4 modelos (2,25%), ao SARIMAX e ao Chronos-2. O LightGBM errou 2,96% e os ingênuos, de 3,68% a 4,54%.
+- **A projeção oficial é uma boa estimativa central.** A média de 4 modelos prevê 88.567 MWmed para 2027, 3,8% acima de 2026. A chance de a carga passar da projeção oficial (88.785 MWmed) é de **45%**, praticamente cara ou coroa.
+- **Para cobrir 9 em cada 10 cenários, planejar até 90.991 MWmed**, 2,5% acima da meta. O cenário baixo, de 1 em 10, fica em 86.209 MWmed.
+- **Os dois meses mais recentes mudam a resposta.** Só com a carga consolidada até setembro de 2026, a chance era de 10%. Outubro e novembro vieram 6,6% e 9,3% acima de 2025 na curva horária e levaram a chance para 45%.
+- **A série tem uma quebra.** Desde 29/04/2023 o ONS inclui a micro e minigeração distribuída (MMGD) na carga. Estimei o degrau em 5,3% e ajustei a história. Com o degrau um erro padrão menor ou maior, a chance fica entre 40% e 53%; com os 3,9% da primeira versão, em que o ajuste parava antes de convergir, 48%.
+- **Modelos simples bons ganham de modelos complexos.** No backtest, o SARIMA airline teve o menor erro da média do ano seguinte (2,12%), quase igual à média de 4 modelos (2,13%), ao Chronos-2 e ao SARIMAX. O LightGBM errou 2,89% e os ingênuos, de 3,46% a 4,32%.
 - **O TIAGO lê os mesmos arquivos, mas erra agregações.** Em cinco perguntas ao assistente de IA do ONS, os valores lidos direto dos arquivos bateram, mas a soma entre subsistemas saiu errada em três de quatro casos (por exemplo, 21.005 MWmed em vez de 84.021 para setembro de 2026). Detalhes em [`analysis/tiago.md`](analysis/tiago.md).
-- **2026 está no rumo da projeção.** De janeiro a setembro a carga realizada ficou 0,3% acima da projeção oficial para o período.
+- **2026 está no rumo da projeção.** De janeiro a setembro a carga realizada ficou 0,4% acima da projeção oficial para o período.
 
 Todos os números saem de [`analysis/numbers.md`](analysis/numbers.md), gerado pelo próprio código.
 
@@ -40,9 +40,10 @@ S3 do ONS (carga mensal + curva horária) → download.py → prepare.py (série
 
 - **Carga mensal como série principal.** A curva horária fica até 7,1% abaixo da carga mensal em 2025 e 2026. A carga mensal tem a mesma definição da projeção oficial (janeiro de 2026: 84.817 MWmed na série, 84.715 na projeção).
 - **Outubro e novembro de 2026 pela curva horária.** O mesmo mês de 2025 vezes o crescimento da curva horária. Nos 21 meses comparáveis de 2025 e 2026, essa estimativa errou em média 1,6% para baixo.
-- **Degrau da MMGD.** Estimado num modelo do crescimento anual, onde a inclusão aparece como um salto nos 12 meses seguintes. A história anterior foi elevada em 3,9% para ficar na definição atual.
+- **Degrau da MMGD.** Estimado num modelo do crescimento anual, onde a inclusão aparece como um salto nos 12 meses seguintes. A história anterior foi elevada em 5,3% para ficar na definição atual. O ajuste vai até convergir, para dar o mesmo valor em qualquer computador.
+- **Média do ano ponderada pelas horas.** Como na projeção oficial, cada mês pesa pelas horas que tem. Com os meses da própria projeção, essa conta dá os 84.989 MWmed de 2026 e os 88.785 de 2027 (a média simples daria 85.017 e 88.818).
 - **Início em 2003.** 2001 e 2002 tiveram racionamento de energia, outro regime de consumo.
-- **Probabilidade pelo erro do backtest.** A incerteza da previsão anual é o RMSE do erro da média do ano seguinte no backtest (2,25% para a média de 4 modelos).
+- **Probabilidade pelo erro do backtest.** A incerteza da previsão anual é o RMSE do erro da média do ano seguinte no backtest (2,13% para a média de 4 modelos).
 
 ## Outras formas de consultar os dados
 
@@ -89,12 +90,12 @@ A monthly load forecast with ONS open data. Eight models (naive baselines, SARIM
 
 **Findings**
 
-- **The official projection is a good central estimate.** The average of 4 models forecasts 88,751 average MW for 2027, 4.0% above 2026. The chance that load exceeds the official projection is **49%**.
-- **To cover 9 in 10 scenarios, plan for up to 91,320 average MW**, 2.9% above the target. The low scenario (1 in 10) is 86,254.
-- **The two newest months change the answer.** With consolidated data only up to September 2026 the chance was 13%. October and November came in 6.6% and 9.3% above 2025 in the hourly curve and moved it to 49%.
-- **The series has a break.** Since 29 April 2023 ONS adds distributed generation (MMGD, such as rooftop solar) to the load. I estimated the step at 3.9% and adjusted the history; one standard error either way gives 45% to 53%.
+- **The official projection is a good central estimate.** The average of 4 models forecasts 88,567 average MW for 2027, 3.8% above 2026. The chance that load exceeds the official projection is **45%**, practically a coin toss.
+- **To cover 9 in 10 scenarios, plan for up to 90,991 average MW**, 2.5% above the target. The low scenario (1 in 10) is 86,209.
+- **The two newest months change the answer.** With consolidated data only up to September 2026 the chance was 10%. October and November came in 6.6% and 9.3% above 2025 in the hourly curve and moved it to 45%.
+- **The series has a break.** Since 29 April 2023 ONS adds distributed generation (MMGD, such as rooftop solar) to the load. I estimated the step at 5.3% and adjusted the history; one standard error either way gives 40% to 53%, and the 3.9% of the first version, whose fit stopped before converging, gives 48%.
 - **TIAGO reads the same files but gets aggregations wrong.** In five questions to the ONS AI assistant, values read straight from the files matched, but sums across subsystems were wrong in three of four cases (for example 21,005 instead of 84,021 for September 2026).
-- **Good simple models beat complex ones.** SARIMA airline had the lowest next-year error (2.21%), close to the 4-model average (2.25%), SARIMAX and Chronos-2. LightGBM missed by 2.96% and the naive baselines by 3.68% to 4.54%.
+- **Good simple models beat complex ones.** SARIMA airline had the lowest next-year error (2.12%), close to the 4-model average (2.13%), Chronos-2 and SARIMAX. LightGBM missed by 2.89% and the naive baselines by 3.46% to 4.32%.
 
 **Stack:** Python, pandas, statsmodels, LightGBM, Chronos (Amazon), GitHub Actions, HTML/SVG. **Data:** [ONS open data](https://dados.ons.org.br), CC-BY, downloaded at run time and not stored in the repository; changes made: subsystems summed, hourly curve averaged by month, April 2023 break adjusted. No affiliation with ONS, EPE or CCEE.
 

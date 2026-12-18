@@ -14,6 +14,9 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 from config import MMGD_BREAK
 
+# statsmodels stops at 50 iterations by default, often before converging; with this the fits finish.
+MAXITER = 1000
+
 warnings.filterwarnings("ignore")  # statsmodels convergence chatter; fits are checked by the backtest
 QUANTILES = [0.1, 0.5, 0.9]
 BR_HOLIDAYS = holidays.Brazil(years=range(2000, 2032))
@@ -62,8 +65,16 @@ def estimate_step(y: pd.Series) -> tuple[float, float]:
                       "covid": cal["covid"] - cal["covid"].shift(12),
                       "workdays": cal["workdays"] - cal["workdays"].shift(12)})
     data = pd.concat([(y - y.shift(12)).rename("growth"), x], axis=1).dropna()
-    fit = SARIMAX(data["growth"], exog=data[x.columns], order=(1, 0, 1),
-                  seasonal_order=(0, 0, 1, 12), trend="c").fit(disp=False)
+    model = SARIMAX(data["growth"], exog=data[x.columns], order=(1, 0, 1),
+                    seasonal_order=(0, 0, 1, 12), trend="c")
+    # The likelihood is flat around the step, and the default fit (50 L-BFGS iterations) stops
+    # before the optimum, at a value that changes from machine to machine (3.9% in the first
+    # version, 3.6% on another computer). Nelder-Mead run to the end, then BFGS from there, reaches
+    # the same optimum from any starting point.
+    fit = model.fit(disp=False, method="nm", maxiter=5000)
+    fit = model.fit(start_params=fit.params, disp=False, method="bfgs", maxiter=1000)
+    if not fit.mle_retvals["converged"]:
+        raise RuntimeError("the MMGD step fit did not converge")
     return float(fit.params["mmgd"]), float(fit.bse["mmgd"])
 
 
@@ -89,7 +100,7 @@ def naive_growth(y: pd.Series, future: pd.DatetimeIndex) -> dict:
 
 
 def _sarimax(y, future, order, seasonal, quantiles=True):
-    fit = SARIMAX(y, exog=calendar(y.index), order=order, seasonal_order=seasonal).fit(disp=False)
+    fit = SARIMAX(y, exog=calendar(y.index), order=order, seasonal_order=seasonal).fit(disp=False, maxiter=MAXITER)
     fc = fit.get_forecast(len(future), exog=calendar(future))
     out = {"mean": pd.Series(fc.predicted_mean.values, index=future), "fit": fit}
     if quantiles:
@@ -117,9 +128,11 @@ def sarimax_auto(y: pd.Series, future: pd.DatetimeIndex) -> dict:
             for P in range(2):
                 for Q in range(2):
                     try:
-                        fit = SARIMAX(y, exog=x, order=(p, 1, q), seasonal_order=(P, 1, Q, 12)).fit(disp=False)
+                        fit = SARIMAX(y, exog=x, order=(p, 1, q), seasonal_order=(P, 1, Q, 12)).fit(disp=False, maxiter=MAXITER)
                     except Exception:
                         continue
+                    if not fit.mle_retvals["converged"]:
+                        continue  # an unfinished fit has an AIC that depends on the machine
                     if best is None or fit.aic < best[0]:
                         best = (fit.aic, (p, 1, q), (P, 1, Q, 12))
     out = _sarimax(y, future, best[1], best[2])

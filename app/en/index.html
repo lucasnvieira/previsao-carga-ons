@@ -47,8 +47,8 @@
 
       <div class="tiles">
         <div class="tile"><p class="tile-rotulo">Official projection for 2027</p><p class="tile-valor">88,785 <small>avg MW</small></p></div>
-        <div class="tile"><p class="tile-rotulo">Central forecast of the models</p><p class="tile-valor">88,751 <small>avg MW</small></p></div>
-        <div class="tile"><p class="tile-rotulo">Chance of exceeding the official projection</p><p class="tile-valor">49<small>%</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Central forecast of the models</p><p class="tile-valor">88,567 <small>avg MW</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Chance of exceeding the official projection</p><p class="tile-valor">45<small>%</small></p></div>
         <div class="tile"><p class="tile-rotulo">Models compared in an 11-year backtest</p><p class="tile-valor">8</p></div>
       </div>
       <p class="nota-tiles">Annual mean SIN load in average megawatts (MWmed). ONS data up to November 2026.</p>
@@ -74,7 +74,8 @@
           <div class="tabela-card"><p class="mono">PLAN 2026-2030</p><p>official monthly and annual projection (ONS, EPE and CCEE)</p><span>2nd four-month revision</span></div>
         </div>
         <p>Before choosing, I checked both datasets against the official projection. The hourly curve is below the monthly load in every month of 2025 and 2026, by up to 7.1%. The monthly load matches the official projection in the months it already treated as actual (January 2026: 84,817 in the series, 84,715 in the projection). So the monthly load is the main series, and the hourly curve is only used for months ONS has not consolidated yet.</p>
-        <p><strong>October and November.</strong> The monthly load ends in September 2026. For the next two months I applied the growth seen in the hourly curve (6.6% in October and 9.3% in November) to the same month of 2025, which gives 87,576 and 89,719. In the 21 months of 2025 and 2026 where this can be checked, the estimate was on average 1.6% too low.</p>
+        <p><strong>The year's average.</strong> As in the official projection, each month enters the annual average weighted by its hours, so February weighs less than January. With the projection's own months, this gives 84,989 average MW for 2026 and 88,785 for 2027; a simple average would give 85,017 and 88,818.</p>
+        <p><strong>October and November.</strong> The monthly load ends in September 2026. For the next two months I applied the growth seen in the hourly curve (6.6% in October and 9.3% in November) to the same month of 2025, which gives 87,576 and 89,706. In the 21 months of 2025 and 2026 where this can be checked, the estimate was on average 1.6% too low.</p>
         <p><strong>Other ways to query.</strong> The same data is on the <a href="https://dados.ons.org.br">ONS open data portal</a>, which has an API, and in <a href="https://dados.tiago.ons.org.br/">TIAGO</a>, the ONS AI assistant that answers in natural language and also serves AI agents through MCP (<a href="https://bnamericas.com/pt/feature/como-o-ons-usa-ia-para-mapear-pontos-de-acesso-e-saturacao-da-rede-eletrica">BNamericas, 9 Sep 2026</a>). The project uses the direct download so anyone can reproduce the result with the same code. Section 07 compares TIAGO answers with the project numbers.</p>
       </div>
     </section>
@@ -84,13 +85,15 @@
       <div class="passo-corpo">
         <h2>A break in the series: distributed generation</h2>
         <p>Since 29 April 2023, ONS adds the estimated micro and mini distributed generation (MMGD), such as rooftop solar, to the load. Before that, this energy did not show up. In the series it looks like a jump in demand: May 2023 was 8.0% above May 2022, after a flat April.</p>
-        <p>Left untreated, the models read the jump as growth and forecast too high. I estimated the step with a model of annual growth and found <strong>3.9%</strong>, with a standard error of 2.2 points. I then raised the history before April 2023 by that amount, so the whole series follows the current definition, the same as the target.</p>
+        <p>Left untreated, the models read the jump as growth and forecast too high. I estimated the step with a model of annual growth and found <strong>5.3%</strong>, with a standard error of 3.5 points. I then raised the history before April 2023 by that amount, so the whole series follows the current definition, the same as the target.</p>
         <pre><code># growth over the same month of the previous year, with the step as a regressor
 growth = y - y.shift(12)
 mmgd = step - step.shift(12)   # 1 in the 12 months where only the current month includes MMGD
-fit = SARIMAX(growth, exog=[mmgd, covid, workdays], order=(1, 0, 1),
-              seasonal_order=(0, 0, 1, 12), trend="c").fit()</code></pre>
-        <p>Because the step is uncertain, I redid the final forecast with it one standard error lower and higher. The chance of exceeding the target stays between 45% and 53%, so the answer does not hinge on this adjustment.</p>
+model = SARIMAX(growth, exog=[mmgd, covid, workdays], order=(1, 0, 1),
+                seasonal_order=(0, 0, 1, 12), trend="c")
+fit = model.fit(method="nm", maxiter=5000)   # runs until it converges
+fit = model.fit(start_params=fit.params, method="bfgs")</code></pre>
+        <p>Because the step is uncertain, I redid the final forecast with it one standard error lower and higher. The chance of exceeding the target stays between 40% and 53%, so the answer does not hinge on this adjustment. In the first version of this report the fit stopped before converging and the step came out at 3.9%, a value that changed from one computer to another. Now it runs to the end; with 3.9%, the chance would be 48%.</p>
       </div>
     </section>
 
@@ -113,12 +116,12 @@ fit = SARIMAX(growth, exog=[mmgd, covid, workdays], order=(1, 0, 1),
             <tbody id="tabela-backtest"></tbody>
           </table>
         </div></div>
-        <p>SARIMA airline had the lowest annual error (2.21%), closely followed by the average of 4 models (2.25%), SARIMAX and Chronos-2. LightGBM came behind and overestimated the next year by 1.84% on average. Both naive models did worse, which shows the models add information. I chose the average of 4 models as the main forecast: its error is almost the same as the best model, with a bias of −0.07%, and it does not depend on one model family.</p>
+        <p>SARIMA airline had the lowest annual error (2.12%), closely followed by the average of 4 models (2.13%), Chronos-2 and SARIMAX. LightGBM came behind and overestimated the next year by 1.99% on average. Both naive models did worse, which shows the models add information. I chose the average of 4 models as the main forecast: its error is almost the same as the best model, with a bias of 0.03%, and it does not depend on one model family.</p>
         <div class="grafico">
           <div class="area-grafico" id="erros-ano"></div>
         </div>
         <p class="legenda">Error of the average of 4 models on the next year's mean load, in %. Positive when the forecast was above the actual.</p>
-        <p>The largest errors were in 2015, a recession year (−3.12%), and in 2023 and 2024 (−2.89% and −4.17%), when load grew faster than history suggested. In a normal year the error is close to 2%.</p>
+        <p>The largest errors were in 2015, a recession year (−3.14%), and in 2024 (−3.99%), when load grew faster than history suggested. In a normal year the error is close to 2%.</p>
       </div>
     </section>
 
@@ -126,13 +129,13 @@ fit = SARIMAX(growth, exog=[mmgd, covid, workdays], order=(1, 0, 1),
       <p class="mono numero">05</p>
       <div class="passo-corpo">
         <h2>The 2027 forecast</h2>
-        <p>With data up to November 2026, the average of the models forecasts <strong>88,751 average MW</strong> for 2027, 4.0% above 2026. That is practically the same as the official projection of 88,785.</p>
+        <p>With data up to November 2026, the average of the models forecasts <strong>88,567 average MW</strong> for 2027, 3.8% above 2026. That is practically the same as the official projection of 88,785.</p>
         <div class="grafico">
           <div class="area-grafico" id="serie"></div>
           <div class="legenda-grafico"><span><i class="chave real"></i>Actual</span><span><i class="chave previsao"></i>Forecast (average of 4 models)</span><span><i class="chave faixa"></i>80% range</span><span><i class="chave oficial"></i>Official projection</span></div>
         </div>
         <p class="legenda">Monthly SIN load in average MW. Hollow circles are October and November 2026, estimated from the hourly curve. The range comes from backtest errors at each horizon.</p>
-        <p>To turn this into a probability, I used the backtest annual error (2.25%) as the uncertainty around the forecast. The official projection falls almost in the middle of the distribution:</p>
+        <p>To turn this into a probability, I used the backtest annual error (2.13%) as the uncertainty around the forecast. The official projection falls almost in the middle of the distribution:</p>
         <div class="grafico">
           <div class="area-grafico" id="distribuicao"></div>
         </div>
@@ -143,7 +146,7 @@ fit = SARIMAX(growth, exog=[mmgd, covid, workdays], order=(1, 0, 1),
             <tbody id="tabela-previsao"></tbody>
           </table>
         </div></div>
-        <p><strong>The two newest months change the answer.</strong> With consolidated load only up to September, the average of the models forecast 86,545 and a 13% chance. October and November came in strong (6.6% and 9.3% above 2025 in the hourly curve) and moved the chance to 49%. This is why it pays to update the forecast with daily data, before the monthly consolidation.</p>
+        <p><strong>The two newest months change the answer.</strong> With consolidated load only up to September, the average of the models forecast 86,406 and a 10% chance. October and November came in strong (6.6% and 9.3% above 2025 in the hourly curve) and moved the chance to 45%. This is why it pays to update the forecast with daily data, before the monthly consolidation.</p>
       </div>
     </section>
 
@@ -152,13 +155,13 @@ fit = SARIMAX(growth, exog=[mmgd, covid, workdays], order=(1, 0, 1),
       <div class="passo-corpo">
         <h2>Answer and recommendation</h2>
         <div class="resposta">
-          <p>The chance that SIN load in 2027 exceeds the official projection of 88,785 average MW is <strong>49%</strong>. The official projection is a good central estimate. To cover 9 in 10 scenarios, planning should allow for up to <strong>91,320 average MW</strong>. The low scenario, 1 in 10, is 86,254.</p>
+          <p>The chance that SIN load in 2027 exceeds the official projection of 88,785 average MW is <strong>45%</strong>. Against the target it is practically a coin toss, the same conclusion as the first version, which gave 49%. The official projection is a good central estimate. To cover 9 in 10 scenarios, planning should allow for up to <strong>90,991 average MW</strong>. The low scenario, 1 in 10, is 86,209.</p>
         </div>
         <ul>
           <li><strong>Use the official projection as the central value.</strong> It matches the models' independent forecast, built from the historical series alone.</li>
-          <li><strong>Size the margin on the high scenario.</strong> In operation, a shortage costs more than a surplus, so reserves should look at 91,320, 2.9% above the target.</li>
-          <li><strong>Revise with daily data.</strong> Two strong months moved the chance from 13% to 49%. The forecast should be redone every month with the hourly curve, and this project's code does it with one command.</li>
-          <li><strong>2026 is on track.</strong> From January to September, actual load (84,185) was 0.3% above the official projection for the period, and the year should close near 85,323.</li>
+          <li><strong>Size the margin on the high scenario.</strong> In operation, a shortage costs more than a surplus, so reserves should look at 90,991, 2.5% above the target.</li>
+          <li><strong>Revise with daily data.</strong> Two strong months moved the chance from 10% to 45%. The forecast should be redone every month with the hourly curve, and this project's code does it with one command.</li>
+          <li><strong>2026 is on track.</strong> From January to September, actual load (84,147) was 0.4% above the official projection for the period, and the year should close near 85,296.</li>
         </ul>
       </div>
     </section>
