@@ -36,6 +36,9 @@ OFFICIAL = {
     "monthly_2026": [84715, 88414, 88283, 85758, 82344, 80122, 78735, 81580, 85118, 87447, 88998, 88687],
     "monthly_2027": [91144, 93777, 92817, 89452, 86663, 84332, 83891, 85698, 88678, 89811, 89705, 89844],
 }
+# MMGD step published in the first version (04/12/2026), from a fit that stopped before converging.
+# Kept only as a sensitivity of the main forecast.
+STEP_FIRST_VERSION = 0.039
 TARGET_YEAR = 2027
 TARGET = OFFICIAL["annual"][TARGET_YEAR]
 

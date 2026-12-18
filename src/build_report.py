@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-from config import ANALYSIS, APP, OFFICIAL, PROCESSED, TARGET, TARGET_YEAR, hour_weighted_by, hour_weighted_mean
+from config import ANALYSIS, APP, OFFICIAL, PROCESSED, STEP_FIRST_VERSION, TARGET, TARGET_YEAR, hour_weighted_by, hour_weighted_mean
 
 MAIN_MODEL, MAIN_VARIANT = "Média de 4 modelos", "com_nowcast"
 
@@ -107,7 +107,7 @@ def main() -> None:
         f"- Erro da estimativa pela curva horária nos meses comparáveis ({nc_err.index[0]:%m/%Y} a {nc_err.index[-1]:%m/%Y}, {len(nc_err)} meses): média {pct(nc_err.mean())}%, desvio {pct(nc_err.std())} p.p.",
         f"- Diferença da curva horária para a carga mensal em 2025 e 2026: até {pct(gap.max())}% abaixo.",
         f"- Maio de 2023 sobre maio de 2022 (carga mensal): {pct((load['2023-05-01'] / load['2022-05-01'] - 1) * 100)}%; abril: {pct((load['2023-04-01'] / load['2022-04-01'] - 1) * 100)}%.",
-        f"- Degrau da inclusão da MMGD (abril de 2023): {pct(step * 100)}% (erro padrão {pct(step_se * 100)} p.p.).",
+        f"- Degrau da inclusão da MMGD (abril de 2023): {pct(step * 100)}% (erro padrão {pct(step_se * 100)} p.p.), com o ajuste levado até convergir.",
         "- Médias de vários meses (anos, jan a set) ponderadas pelas horas de cada mês, como na projeção oficial: "
         f"com os meses oficiais, dá {mw(hour_weighted_mean(official_months(2026)))} MWmed em 2026 e "
         f"{mw(hour_weighted_mean(official_months(2027)))} em 2027 (média simples: "
@@ -125,6 +125,8 @@ def main() -> None:
         f"- Faixa de 80% (P10 a P90): {mw(main_row.p10)} a {mw(main_row.p90)} MWmed.",
         f"- Sem o nowcast de outubro e novembro: {mw(cons_row.annual)} MWmed e chance de {p(cons_row.p_above)}.",
         f"- Degrau da MMGD um erro padrão menor: chance de {p(sens.loc['degrau_menor', 'p_above'])}; maior: {p(sens.loc['degrau_maior', 'p_above'])}.",
+        f"- Com o degrau de {pct(STEP_FIRST_VERSION * 100)}% da primeira versão (ajuste parado antes de convergir): "
+        f"{mw(sens.loc['degrau_primeira_versao', 'annual'])} MWmed e chance de {p(sens.loc['degrau_primeira_versao', 'p_above'])}.",
         "",
         "## Backtest (origens em setembro de 2014 a 2024, 15 meses à frente)",
         "",

@@ -14,7 +14,7 @@ import pandas as pd
 from scipy.stats import norm
 
 from backtest import summary
-from config import PROCESSED, TARGET, TARGET_YEAR, hour_weighted_mean
+from config import PROCESSED, STEP_FIRST_VERSION, TARGET, TARGET_YEAR, hour_weighted_mean
 from models import MODELS, adjust, airline, estimate_step
 
 ENSEMBLE = ["SARIMA airline", "SARIMAX (melhor AIC)", "Chronos-Bolt", "Chronos-2"]
@@ -69,9 +69,10 @@ def main() -> None:
             rows.append(row)
         print(variant, "done")
     # Sensitivity: the size of the MMGD step is uncertain, so redo the main forecast with the
-    # step one standard error lower and higher.
+    # step one standard error lower and higher, and with the step of the first version.
     y_now = variants["com_nowcast"]
-    for label, s in (("degrau_menor", step - step_se), ("degrau_maior", step + step_se)):
+    for label, s in (("degrau_menor", step - step_se), ("degrau_maior", step + step_se),
+                     ("degrau_primeira_versao", STEP_FIRST_VERSION)):
         y = adjust(y_now, s)
         future = pd.date_range(y.index[-1] + pd.DateOffset(months=1), f"{TARGET_YEAR}-12-01", freq="MS")
         level = pd.concat([np.exp(MODELS[m](y, future)["mean"]) for m in ENSEMBLE], axis=1).mean(axis=1)
