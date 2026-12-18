@@ -6,6 +6,9 @@ here once, with its source, so the scripts never hardcode it twice.
 import os
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("ONS_DATA_DIR", ROOT / "data")).resolve()
 RAW = DATA / "raw"
@@ -35,3 +38,19 @@ OFFICIAL = {
 }
 TARGET_YEAR = 2027
 TARGET = OFFICIAL["annual"][TARGET_YEAR]
+
+
+def hour_weighted_mean(monthly: pd.Series) -> float:
+    """Mean of monthly MWmed values with each month weighted by its hours (index: first day of the month).
+
+    This is how ONS turns months into a year: the monthly values of OFFICIAL give exactly the
+    annual 84,989 (2026) and 88,785 (2027) this way, against 85,017 and 88,818 by a simple mean.
+    """
+    days = np.asarray(monthly.index.days_in_month, dtype=float)
+    return float(np.sum(np.asarray(monthly, dtype=float) * days) / days.sum())
+
+
+def hour_weighted_by(frame: pd.DataFrame, keys: list, columns: list) -> pd.DataFrame:
+    """hour_weighted_mean of `columns` in each group of `keys` (Series aligned with `frame`, which needs a "month" column)."""
+    days = frame["month"].dt.days_in_month
+    return frame[columns].mul(days, axis=0).groupby(keys).sum().div(days.groupby(keys).sum(), axis=0)

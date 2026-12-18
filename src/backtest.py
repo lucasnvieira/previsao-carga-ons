@@ -15,7 +15,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from config import PROCESSED
+from config import PROCESSED, hour_weighted_by
 from models import MODELS, adjust, estimate_step
 
 ORIGINS = [pd.Timestamp(f"{y}-09-01") for y in range(2014, 2025)]
@@ -62,7 +62,8 @@ def summary(bt: pd.DataFrame) -> pd.DataFrame:
     """Monthly MAPE over the 15 months and error of the next calendar-year mean."""
     bt = bt.assign(ape=(bt.forecast / bt.actual - 1).abs() * 100, year=bt.month.dt.year)
     nxt = bt[bt.year == bt.origin.dt.year + 1]
-    annual = nxt.groupby(["model", "origin"])[["forecast", "actual"]].mean()
+    # The year's mean weighs each month by its hours, like the official annual projection.
+    annual = hour_weighted_by(nxt, [nxt.model, nxt.origin], ["forecast", "actual"])
     annual["err"] = (annual.forecast / annual.actual - 1) * 100
     g = annual.groupby("model")["err"]
     return pd.DataFrame({

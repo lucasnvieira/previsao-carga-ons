@@ -14,7 +14,7 @@ import pandas as pd
 from scipy.stats import norm
 
 from backtest import summary
-from config import PROCESSED, TARGET, TARGET_YEAR
+from config import PROCESSED, TARGET, TARGET_YEAR, hour_weighted_mean
 from models import MODELS, adjust, airline, estimate_step
 
 ENSEMBLE = ["SARIMA airline", "SARIMAX (melhor AIC)", "Chronos-Bolt", "Chronos-2"]
@@ -22,13 +22,14 @@ N_SIM = 5000
 
 
 def annual_sims(fit, future, n=N_SIM, seed=7) -> np.ndarray:
-    """Annual mean of the target year in simulated futures of a fitted SARIMAX."""
+    """Annual mean (weighted by hours) of the target year in simulated futures of a fitted SARIMAX."""
     from models import calendar
     sims = fit.simulate(len(future), repetitions=n, anchor="end", exog=calendar(future),
                         rng=np.random.default_rng(seed))
     sims = np.exp(np.asarray(sims).reshape(len(future), n))
     mask = np.asarray(future.year == TARGET_YEAR)
-    return sims[mask].mean(axis=0)
+    days = np.asarray(future[mask].days_in_month, dtype=float)
+    return (sims[mask] * days[:, None]).sum(axis=0) / days.sum()
 
 
 def main() -> None:
@@ -56,7 +57,7 @@ def main() -> None:
             for t, v in level.items():
                 monthly.append({"variant": variant, "model": name, "month": t, "forecast": v,
                                 **{f"q{int(q * 100)}": np.exp(s.loc[t]) for q, s in fc.get("q", {}).items()}})
-            annual = level[level.index.year == TARGET_YEAR].mean()
+            annual = hour_weighted_mean(level[level.index.year == TARGET_YEAR])
             sd = np.log(1 + errs.loc[name, "erro_anual_rmse"] / 100)
             row = {"variant": variant, "model": name, "annual": annual,
                    "p_above": 1 - norm.cdf((np.log(TARGET) - np.log(annual)) / sd),
@@ -74,7 +75,7 @@ def main() -> None:
         y = adjust(y_now, s)
         future = pd.date_range(y.index[-1] + pd.DateOffset(months=1), f"{TARGET_YEAR}-12-01", freq="MS")
         level = pd.concat([np.exp(MODELS[m](y, future)["mean"]) for m in ENSEMBLE], axis=1).mean(axis=1)
-        annual = level[level.index.year == TARGET_YEAR].mean()
+        annual = hour_weighted_mean(level[level.index.year == TARGET_YEAR])
         sd = np.log(1 + errs.loc["Média de 4 modelos", "erro_anual_rmse"] / 100)
         rows.append({"variant": label, "model": "Média de 4 modelos", "annual": annual,
                      "p_above": 1 - norm.cdf((np.log(TARGET) - np.log(annual)) / sd)})
