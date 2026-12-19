@@ -8,6 +8,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The job only reads the code and public data: keep the token read-only.
+permissions:
+  contents: read
+
 jobs:
   backtest:
     runs-on: ubuntu-latest
@@ -18,5 +22,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       # Without the Chronos packages, at the versions pinned in requirements.txt.
-      - run: pip install -c requirements.txt pandas pyarrow numpy scipy statsmodels scikit-learn lightgbm holidays
+      - run: pip install -c requirements.txt pandas pyarrow numpy scipy statsmodels scikit-learn lightgbm holidays pytest
+      # Code tests: synthetic data, no network.
+      - run: python -m pytest -q
       - run: ./run_all.sh --skip-chronos

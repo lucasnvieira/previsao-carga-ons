@@ -18,8 +18,15 @@ def fetch(url: str, force: bool = False) -> None:
         print(f"ok    {target.name} (cached)")
         return
     RAW.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=120) as resp, open(target, "wb") as out:
-        out.write(resp.read())
+    # Write to a temporary name first: an interrupted download must not look like a cached file
+    # on the next run, and a failed forced download keeps the previous copy.
+    part = target.with_name(target.name + ".part")
+    try:
+        with urllib.request.urlopen(url, timeout=120) as resp, open(part, "wb") as out:
+            out.write(resp.read())
+        part.replace(target)
+    finally:
+        part.unlink(missing_ok=True)
     print(f"saved {target.name} ({target.stat().st_size / 1e6:.1f} MB)")
 
 

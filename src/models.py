@@ -135,6 +135,8 @@ def sarimax_auto(y: pd.Series, future: pd.DatetimeIndex) -> dict:
                         continue  # an unfinished fit has an AIC that depends on the machine
                     if best is None or fit.aic < best[0]:
                         best = (fit.aic, (p, 1, q), (P, 1, Q, 12))
+    if best is None:
+        raise RuntimeError(f"no SARIMAX order in the grid could be fitted to convergence (training data up to {y.index[-1]:%Y-%m})")
     out = _sarimax(y, future, best[1], best[2])
     out["order"] = (best[1], best[2])
     return out
