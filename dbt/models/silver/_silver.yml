@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: subsystems
+    description: "One row per subsystem of the National Interconnected System (SIN)."
+    columns:
+      - name: subsystem_id
+        description: "N, NE, S or SE."
+        data_tests: [unique, not_null]
+  - name: monthly_load
+    description: "Consolidated monthly load by subsystem, with the months not published yet marked."
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ["month_start", "subsystem_id"]}
+    columns:
+      - name: subsystem_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('subsystems'), field: subsystem_id}
+  - name: hourly_load
+    description: "Hourly load curve by subsystem, only hours with a value."
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ["hour_start", "subsystem_id"]}
+    columns:
+      - name: subsystem_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('subsystems'), field: subsystem_id}

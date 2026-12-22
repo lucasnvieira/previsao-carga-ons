@@ -1,0 +1,40 @@
+name: gold
+
+# Tests of the gold layer and the metrics (dbt/), only when something they depend on changes.
+# Synthetic data, no network: the build has to pass on the right project and fail on each re-inserted
+# error, so a failure here is a problem in the code and not a revision of the ONS files.
+# The build with the published files and the answer key (agent_eval/prepare.py) is run by hand, and
+# the agent test (agent_eval/run_eval.py) never runs here.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "dbt/**"
+      - "src/config.py"
+      - "src/prepare.py"
+      - "tests/conftest.py"
+      - "tests/ons_sintetico.py"
+      - "tests/test_dbt_gold.py"
+      - "requirements-dbt.txt"
+      - ".github/workflows/gold.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dbt.txt
+      - run: pip install -r requirements-dbt.txt pytest pytest-xdist
+      - run: python -m pytest -q -n auto tests/test_dbt_gold.py
+        env:
+          DBT_SEND_ANONYMOUS_USAGE_STATS: "false"

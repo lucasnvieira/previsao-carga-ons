@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: ons
+    description: Files of the ONS open data bucket, saved by src/download.py exactly as published.
+    tables:
+      - name: monthly
+        description: Consolidated monthly load by subsystem. Values are text, dated by the last day of the month; zero means not published yet.
+        meta:
+          external_location: "read_parquet('{{ env_var('ONS_RAW', '../data/raw') }}/CARGA_MENSAL.parquet')"
+      - name: hourly
+        description: Hourly load curve by subsystem, one file per year. Missing hours are rows with empty text, or no row at all.
+        meta:
+          external_location: "read_parquet('{{ env_var('ONS_RAW', '../data/raw') }}/CURVA_CARGA_*.parquet', union_by_name = true)"

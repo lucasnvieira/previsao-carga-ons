@@ -1,0 +1,59 @@
+version: 2
+
+# Small hand-made cases, checked before the model is built with real data.
+unit_tests:
+  - name: sin_adds_subsystems_and_keeps_unpublished_empty
+    description: The SIN is the sum of the four subsystems. A month not published stays empty, never zero.
+    model: sin_monthly_load
+    given:
+      - input: ref('subsystem_monthly_load')
+        rows:
+          - {month_start: 2026-09-01, subsystem_id: N,  is_published: true, load_mwmed: 10, hours: 720, energy_mwh: 7200, includes_mmgd: true}
+          - {month_start: 2026-09-01, subsystem_id: NE, is_published: true, load_mwmed: 20, hours: 720, energy_mwh: 14400, includes_mmgd: true}
+          - {month_start: 2026-09-01, subsystem_id: S,  is_published: true, load_mwmed: 30, hours: 720, energy_mwh: 21600, includes_mmgd: true}
+          - {month_start: 2026-09-01, subsystem_id: SE, is_published: true, load_mwmed: 40, hours: 720, energy_mwh: 28800, includes_mmgd: true}
+          - {month_start: 2026-10-01, subsystem_id: N,  is_published: false, load_mwmed: null, hours: null, energy_mwh: null, includes_mmgd: true}
+    expect:
+      rows:
+        - {month_start: 2026-09-01, is_published: true, load_mwmed: 100, hours: 720, energy_mwh: 72000, includes_mmgd: true}
+        - {month_start: 2026-10-01, is_published: false, load_mwmed: null, hours: null, energy_mwh: null, includes_mmgd: true}
+
+  - name: year_is_weighted_by_hours_and_is_not_a_sum
+    description: January (744 h) at 100 and February (672 h) at 200 average 147.46 MWmed, not 150 and not 300.
+    model: sin_annual_load
+    given:
+      - input: ref('sin_monthly_load')
+        rows:
+          - {month_start: 2026-01-01, is_published: true, load_mwmed: 100, hours: 744, energy_mwh: 74400}
+          - {month_start: 2026-02-01, is_published: true, load_mwmed: 200, hours: 672, energy_mwh: 134400}
+          - {month_start: 2026-03-01, is_published: false, load_mwmed: null, hours: null, energy_mwh: null}
+    expect:
+      format: sql
+      rows: |
+        SELECT 2026 AS load_year, 2 AS months_published, false AS is_complete, 208800 / 1416.0 AS load_mwmed, 208800.0 AS energy_mwh
+
+  - name: hours_without_the_four_subsystems_are_left_out
+    description: At 1h the South is missing, so the hour cannot enter the SIN.
+    model: subsystem_hourly_load
+    given:
+      - input: ref('hourly_load')
+        rows:
+          - {hour_start: 2026-01-01 00:00:00, subsystem_id: N,  load_mw: 1}
+          - {hour_start: 2026-01-01 00:00:00, subsystem_id: NE, load_mw: 2}
+          - {hour_start: 2026-01-01 00:00:00, subsystem_id: S,  load_mw: 3}
+          - {hour_start: 2026-01-01 00:00:00, subsystem_id: SE, load_mw: 4}
+          - {hour_start: 2026-01-01 01:00:00, subsystem_id: N,  load_mw: 1}
+          - {hour_start: 2026-01-01 01:00:00, subsystem_id: NE, load_mw: 2}
+          - {hour_start: 2026-01-01 01:00:00, subsystem_id: SE, load_mw: 4}
+      - input: ref('subsystems')
+        rows:
+          - {subsystem_id: N, subsystem_name: Norte}
+          - {subsystem_id: NE, subsystem_name: Nordeste}
+          - {subsystem_id: S, subsystem_name: Sul}
+          - {subsystem_id: SE, subsystem_name: Sudeste/Centro-Oeste}
+    expect:
+      rows:
+        - {hour_start: 2026-01-01 00:00:00, subsystem_id: N,  load_mw: 1}
+        - {hour_start: 2026-01-01 00:00:00, subsystem_id: NE, load_mw: 2}
+        - {hour_start: 2026-01-01 00:00:00, subsystem_id: S,  load_mw: 3}
+        - {hour_start: 2026-01-01 00:00:00, subsystem_id: SE, load_mw: 4}

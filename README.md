@@ -64,6 +64,18 @@ Por padrão, a execução usa o corte da rodada publicada (arquivos de 18/12/202
 
 O GitHub Actions roda os testes, baixa os dados mais recentes e faz o backtest sem o Chronos a cada push, e publica o relatório da pasta `app/` no GitHub Pages.
 
+## Camada Gold e métricas
+
+A pasta [`dbt/`](dbt) monta os mesmos dados em tabelas Gold no DuckDB, com contrato, descrição e regra de agregação por coluna, e define métricas no MetricFlow: somar entre subsistemas, tirar a média ao longo do tempo. A previsão não depende dela.
+
+```bash
+pip install -r requirements-dbt.txt
+python agent_eval/prepare.py                 # baixa os dados, monta a Gold e confere o gabarito
+python -m pytest -q tests/test_dbt_gold.py   # dados sintéticos: recoloca 13 erros e exige que o build falhe em cada um
+```
+
+Os testes com dados sintéticos rodam no GitHub Actions quando a Gold muda. A pasta [`agent_eval/`](agent_eval) guarda um teste pequeno: um agente responde melhor com a Gold ou com as métricas do que com os arquivos do ONS? Nas dez perguntas do piloto, houve empate.
+
 ## Dados e licença
 
 Dados do [ONS](https://dados.ons.org.br) sob licença [CC-BY](http://www.opendefinition.org/licenses/cc-by). Alterações feitas: soma dos subsistemas, médias mensais da curva horária e ajuste da quebra de abril de 2023. Projeção oficial: [Previsões mensais de energia com MMGD, 2ª Revisão Quadrimestral do PLAN 2026-2030](https://www.ccee.org.br/documents/80415/35709994/2Rev%20PLAN%202026-2030%20%E2%80%93%20Previs%C3%B5es%20mensais%20de%20energia%20com%20MMGD%20(site)_VF.pdf/18f81be2-f445-f531-cfb5-55c34984fb2b) (ONS, EPE e CCEE). Os dados são baixados na execução e não ficam no repositório. Código sob licença MIT. Este projeto não tem vínculo com o ONS, a EPE ou a CCEE.

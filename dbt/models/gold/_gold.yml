@@ -1,0 +1,234 @@
+version: 2
+
+# Every gold model has an enforced contract: a column that is renamed, added or changes type breaks the build.
+# config.meta.aggregation says what can be done with each column, for people and for agents:
+#   key, dimension         filter or group by it
+#   sum                    can be added over any rows
+#   sum_across_subsystems  average power: can be added over subsystems of the same period, never over time
+#   hours_of_period        add it over months of one series; the same hours repeat in every subsystem
+#   none                   ready to read; do not aggregate it again
+models:
+  - name: subsystem_monthly_load
+    description: "Consolidated monthly load by subsystem, since 2000. One row per month and subsystem. Same definition as the official projection. For the SIN, use sin_monthly_load."
+    config:
+      contract: {enforced: true}
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ["month_start", "subsystem_id"]}
+    columns:
+      - name: month_start
+        data_type: DATE
+        description: "First day of the month."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+      - name: subsystem_id
+        data_type: VARCHAR
+        description: "N, NE, S or SE. Filter by this code, not by the name."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ["N", "NE", "S", "SE"]}}
+      - name: subsystem_name
+        data_type: VARCHAR
+        description: "Name of the subsystem."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+      - name: is_published
+        data_type: BOOLEAN
+        description: "False when ONS has not published the consolidated month yet; the load is then empty, not zero."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+      - name: load_mwmed
+        data_type: DOUBLE
+        description: "Average load of the month, in average megawatts (MWmed). Add the four subsystems to get the SIN; for several months, use sum(energy_mwh) / sum(hours)."
+        config: {meta: {aggregation: sum_across_subsystems}}
+      - name: hours
+        data_type: BIGINT
+        description: "Hours of the month. Empty when the month is not published."
+        config: {meta: {aggregation: hours_of_period}}
+      - name: energy_mwh
+        data_type: DOUBLE
+        description: "Energy of the month in MWh (load_mwmed x hours). Can be added over months and subsystems. Divide by 1,000 for GWh."
+        config: {meta: {aggregation: sum}}
+      - name: includes_mmgd
+        data_type: BOOLEAN
+        description: "True from May 2023 on, when the load includes micro and mini distributed generation (mostly rooftop solar). Growth between a month without it and a month with it mixes real growth with the change of definition."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+
+  - name: sin_monthly_load
+    description: "Consolidated monthly load of the National Interconnected System (SIN), the sum of the four subsystems. One row per month, since 2000."
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: month_start
+        data_type: DATE
+        description: "First day of the month."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - unique
+          - not_null
+      - name: is_published
+        data_type: BOOLEAN
+        description: "False when ONS has not published the consolidated month yet; the load is then empty, not zero."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+      - name: load_mwmed
+        data_type: DOUBLE
+        description: "Average load of the SIN in the month, in average megawatts (MWmed). Never add it over months: for several months, use sum(energy_mwh) / sum(hours)."
+        config: {meta: {aggregation: none}}
+      - name: hours
+        data_type: BIGINT
+        description: "Hours of the month. Empty when the month is not published."
+        config: {meta: {aggregation: sum}}
+      - name: energy_mwh
+        data_type: DOUBLE
+        description: "Energy of the month in MWh. Divide by 1,000 for GWh."
+        config: {meta: {aggregation: sum}}
+      - name: includes_mmgd
+        data_type: BOOLEAN
+        description: "True from May 2023 on, when the load includes micro and mini distributed generation (mostly rooftop solar). Growth between a month without it and a month with it mixes real growth with the change of definition."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+
+  - name: sin_annual_load
+    description: "Average load of the SIN per year, each month weighted by its hours, as in the official projection. One row per year."
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: load_year
+        data_type: INTEGER
+        description: "Calendar year."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - unique
+          - not_null
+      - name: months_published
+        data_type: INTEGER
+        description: "Consolidated months used in the average."
+        config: {meta: {aggregation: none}}
+        data_tests:
+          - not_null
+      - name: is_complete
+        data_type: BOOLEAN
+        description: "True when the 12 months are published. A partial year is not comparable with a full one."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+      - name: load_mwmed
+        data_type: DOUBLE
+        description: "Average load of the year in MWmed. For a partial year, only the published months."
+        config: {meta: {aggregation: none}}
+      - name: energy_mwh
+        data_type: DOUBLE
+        description: "Energy of the published months in MWh."
+        config: {meta: {aggregation: sum}}
+
+  - name: subsystem_hourly_load
+    description: "Hourly load curve by subsystem, since 2000. One row per hour and subsystem. For the hour of highest load of the SIN, use sin_hourly_load. Runs below the consolidated monthly load, because the two sources cover different generation: do not compare their levels."
+    config:
+      contract: {enforced: true}
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ["hour_start", "subsystem_id"]}
+    columns:
+      - name: hour_start
+        data_type: TIMESTAMP
+        description: "Local time of Brasília, start of the hour. The hour skipped by daylight saving time does not exist, and three days have no data (01/12/2013, 01/02/2014 and 09/04/2015)."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+      - name: subsystem_id
+        data_type: VARCHAR
+        description: "N, NE, S or SE. Filter by this code, not by the name."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ["N", "NE", "S", "SE"]}}
+      - name: subsystem_name
+        data_type: VARCHAR
+        description: "Name of the subsystem."
+        config: {meta: {aggregation: dimension}}
+        data_tests:
+          - not_null
+      - name: load_mw
+        data_type: DOUBLE
+        description: "Load in the hour, in MW. Add the four subsystems of the same hour to get the SIN; over time, take the average."
+        config: {meta: {aggregation: sum_across_subsystems}}
+        data_tests:
+          - not_null
+
+  - name: sin_hourly_load
+    description: "Hourly load curve of the SIN, the sum of the four subsystems in each hour. One row per hour, since 2000. Use it for peaks and daily profiles. Runs below the consolidated monthly load: do not compare their levels."
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: hour_start
+        data_type: TIMESTAMP
+        description: "Local time of Brasília, start of the hour."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - unique
+          - not_null
+      - name: load_mw
+        data_type: DOUBLE
+        description: "Load of the SIN in the hour, in MW. Over time, take the average or the maximum, never the sum."
+        config: {meta: {aggregation: none}}
+        data_tests:
+          - not_null
+
+  - name: official_projection_monthly
+    description: "Official projection of the SIN load by month, for 2026 and 2027: second four-month revision of PLAN 2026-2030 (ONS, EPE and CCEE). A projection, not a measured load."
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: month_start
+        data_type: DATE
+        description: "First day of the month."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - unique
+          - not_null
+      - name: projected_load_mwmed
+        data_type: DOUBLE
+        description: "Projected average load of the month in MWmed. For several months, use sum(projected_energy_mwh) / sum(hours)."
+        config: {meta: {aggregation: none}}
+        data_tests:
+          - not_null
+      - name: hours
+        data_type: BIGINT
+        description: "Hours of the month."
+        config: {meta: {aggregation: sum}}
+        data_tests:
+          - not_null
+      - name: projected_energy_mwh
+        data_type: DOUBLE
+        description: "Projected energy of the month in MWh."
+        config: {meta: {aggregation: sum}}
+        data_tests:
+          - not_null
+
+  - name: official_projection_annual
+    description: "Official projection of the SIN load by year, from 2026 to 2030, same document as official_projection_monthly. A projection, not a measured load."
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: projection_year
+        data_type: INTEGER
+        description: "Calendar year."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - unique
+          - not_null
+      - name: projected_load_mwmed
+        data_type: DOUBLE
+        description: "Projected average load of the year in MWmed."
+        config: {meta: {aggregation: none}}
+        data_tests:
+          - not_null

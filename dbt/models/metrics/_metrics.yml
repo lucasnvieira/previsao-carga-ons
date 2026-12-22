@@ -1,0 +1,148 @@
+version: 2
+
+# Official definitions, built only on the gold layer. The rule that is easy to get wrong is written once, here:
+# load adds up over subsystems and is averaged over time, each period weighted by its hours.
+#
+# How load_mwmed gets it right for any filter or group: energy / (hours of the rows / number of subsystems in them).
+# With one subsystem the divisor is its hours; with the four, the hours stop being counted four times.
+# It depends on every month having the four subsystems (tests/assert_unpublished_is_empty.sql).
+models:
+  - name: metricflow_time_spine
+    description: "One row per day. Used by MetricFlow, not meant for analysis."
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+
+semantic_models:
+  - name: monthly_load
+    description: "Consolidated monthly load by subsystem, published months only."
+    model: ref('subsystem_monthly_load')
+    defaults: {agg_time_dimension: month_start}
+    entities:
+      - {name: load_month, type: primary, expr: "month_start || '|' || subsystem_id"}
+    dimensions:
+      - {name: month_start, type: time, type_params: {time_granularity: month}, description: "Month."}
+      - {name: subsystem_id, type: categorical, description: "N, NE, S or SE (Southeast and Center-West). Leave it out for the SIN."}
+      - {name: includes_mmgd, type: categorical, description: "True from May 2023 on, when the load includes distributed generation. Growth across this date mixes real growth with the change of definition."}
+    measures:
+      - {name: energy_mwh_sum, agg: sum, expr: energy_mwh}
+      - {name: row_hours, agg: sum, expr: hours}
+      - {name: months_in_rows, agg: count_distinct, expr: "CASE WHEN is_published THEN month_start END"}
+      - {name: subsystems_in_rows, agg: count_distinct, expr: "CASE WHEN is_published THEN subsystem_id END"}
+
+  - name: hourly_curve
+    description: "Hourly load curve by subsystem."
+    model: ref('subsystem_hourly_load')
+    # By day, so that a period ending on the 30th includes the whole day. By hour, it would stop at midnight.
+    defaults: {agg_time_dimension: load_date}
+    entities:
+      - {name: curve_hour, type: primary, expr: "hour_start || '|' || subsystem_id"}
+    dimensions:
+      - {name: load_date, type: time, expr: CAST(hour_start AS DATE), type_params: {time_granularity: day}, description: "Day, Brasília time."}
+      - {name: hour_start, type: time, type_params: {time_granularity: hour}, description: "Hour, Brasília time."}
+      - {name: subsystem_id, type: categorical, description: "N, NE, S or SE (Southeast and Center-West). Leave it out for the SIN."}
+      - {name: hour_of_day, type: categorical, expr: hour(hour_start), description: "Hour of the day, 0 to 23."}
+      - {name: is_weekend, type: categorical, expr: isodow(hour_start) >= 6, description: "True for Saturdays and Sundays. Holidays count as weekdays."}
+    measures:
+      - {name: hourly_load_sum, agg: sum, expr: load_mw}
+      - {name: hours_in_rows, agg: count_distinct, expr: hour_start}
+
+  - name: sin_curve
+    description: "Hourly load curve of the SIN, with the subsystems already added."
+    model: ref('sin_hourly_load')
+    # By day, so that a period ending on the 30th includes the whole day. By hour, it would stop at midnight.
+    defaults: {agg_time_dimension: load_date}
+    entities:
+      - {name: sin_hour, type: primary, expr: hour_start}
+    dimensions:
+      - {name: load_date, type: time, expr: CAST(hour_start AS DATE), type_params: {time_granularity: day}, description: "Day, Brasília time."}
+      - {name: hour_start, type: time, type_params: {time_granularity: hour}, description: "Hour, Brasília time."}
+      - {name: hour_of_day, type: categorical, expr: hour(hour_start), description: "Hour of the day, 0 to 23."}
+      - {name: is_weekend, type: categorical, expr: isodow(hour_start) >= 6, description: "True for Saturdays and Sundays. Holidays count as weekdays."}
+    measures:
+      - {name: sin_load_max, agg: max, expr: load_mw}
+
+  - name: official_projection
+    description: "Official projection of the SIN load by month, 2026 and 2027."
+    model: ref('official_projection_monthly')
+    defaults: {agg_time_dimension: month_start}
+    entities:
+      - {name: projection_month, type: primary, expr: month_start}
+    dimensions:
+      - {name: month_start, type: time, type_params: {time_granularity: month}, description: "Month."}
+    measures:
+      - {name: projected_energy_sum, agg: sum, expr: projected_energy_mwh}
+      - {name: projected_hours_sum, agg: sum, expr: hours}
+
+metrics:
+  - name: load_mwmed
+    label: Average load (MWmed)
+    description: "Official average load, consolidated months only. Without a subsystem it is the SIN (the four added). Correct for any period or subsystem. Months not published come back empty."
+    type: derived
+    type_params:
+      expr: energy_mwh * subsystem_count / nullif(load_row_hours, 0)
+      metrics: [energy_mwh, subsystem_count, load_row_hours]
+  - name: energy_mwh
+    label: Energy (MWh)
+    description: "Energy of the consolidated months, in MWh. Can be added over anything."
+    type: simple
+    type_params: {measure: energy_mwh_sum}
+  - name: load_growth
+    label: Growth over the same period of the year before
+    description: "Average load divided by the same period one year before, minus 1 (0.05 is 5%). Group it by metric_time__month, metric_time__quarter or metric_time__year. Empty when the two periods do not have the same number of published months. From May 2023 to April 2024 it includes the change of definition of the load (see includes_mmgd)."
+    type: derived
+    type_params:
+      expr: CASE WHEN months_now = months_before THEN load_now / nullif(load_before, 0) - 1 END
+      metrics:
+        - {name: load_mwmed, alias: load_now}
+        - {name: load_mwmed, offset_window: 1 year, alias: load_before}
+        - {name: month_count, alias: months_now}
+        - {name: month_count, offset_window: 1 year, alias: months_before}
+  - name: curve_load_mw
+    label: Average load on the hourly curve (MW)
+    description: "Average of the hourly curve. Without a subsystem it is the SIN. Use it for daily profiles and days not covered by the consolidated month. Runs below load_mwmed: do not compare their levels."
+    type: ratio
+    type_params: {numerator: hourly_load_total, denominator: curve_hours}
+  - name: sin_peak_mw
+    label: Highest hourly load of the SIN (MW)
+    description: "Highest load of the SIN in one hour, after adding the subsystems of each hour. To find when it happened, group by sin_hour__hour_start__hour, order by -sin_peak_mw and use limit 1."
+    type: simple
+    type_params: {measure: sin_load_max}
+  - name: projected_load_mwmed
+    label: Official projection of the load (MWmed)
+    description: "Official projection of the average load of the SIN for 2026 and 2027 (PLAN 2026-2030, second four-month revision, by ONS, EPE and CCEE). A projection, not a measured load."
+    type: ratio
+    type_params: {numerator: projected_energy, denominator: projected_hours}
+  - name: month_count
+    label: Published months
+    description: "Number of consolidated months in the period. Below 12, the average of a year covers only part of it."
+    type: simple
+    type_params: {measure: months_in_rows}
+
+  # Parts of the metrics above. Not meant to be read alone.
+  - name: load_row_hours
+    description: "Part of load_mwmed: hours of the rows, repeated in each subsystem. Do not read it alone."
+    type: simple
+    type_params: {measure: row_hours}
+  - name: subsystem_count
+    description: "Part of load_mwmed: number of subsystems in the rows. Do not read it alone."
+    type: simple
+    type_params: {measure: subsystems_in_rows}
+  - name: hourly_load_total
+    description: "Part of curve_load_mw. Do not read it alone."
+    type: simple
+    type_params: {measure: hourly_load_sum}
+  - name: curve_hours
+    description: "Part of curve_load_mw. Do not read it alone."
+    type: simple
+    type_params: {measure: hours_in_rows}
+  - name: projected_energy
+    description: "Part of projected_load_mwmed. Do not read it alone."
+    type: simple
+    type_params: {measure: projected_energy_sum}
+  - name: projected_hours
+    description: "Part of projected_load_mwmed. Do not read it alone."
+    type: simple
+    type_params: {measure: projected_hours_sum}
