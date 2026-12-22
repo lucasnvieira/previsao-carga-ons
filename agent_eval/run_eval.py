@@ -38,9 +38,24 @@ SCHEMA = {
 }
 
 
+def worded(question, wording):
+    """guided: the question says which data and which calculation to use. plain: as an ordinary user would ask it."""
+    return question if wording == "guided" else {**question, **question["plain"]}
+
+
 def grade(question, answer, condition):
-    """right, wrong (a wrong value given as if it were right) or refused (declined a question that has an answer)."""
+    """right, other reading (a fair answer to an open question, by another definition), wrong (a wrong value given
+    as if it were right) or refused (declined a question that has an answer)."""
     refused = answer["status"] == "refused"
+    numbers, exact = answer["numbers"], question.get("exact", [])
+
+    def close(expected):
+        return len(numbers) == len(expected) and all(
+            abs(n - e) <= (0 if i in exact else question.get("tolerance", 1)) for i, (n, e) in enumerate(zip(numbers, expected)))
+
+    # other_readings: values written before the run, so no answer is excused after it is seen.
+    if not refused and any(close(expected) for expected in question.get("other_readings", {}).values()):
+        return "other reading"
     # refuse_in: conditions whose data do not have the answer (the ONS files do not include the projection).
     if question.get("refuse") or condition in question.get("refuse_in", []):
         return "right" if refused else "wrong"
@@ -49,13 +64,8 @@ def grade(question, answer, condition):
     if "expected_name" in question:
         names = [n.strip().lower() for n in answer["names"]]
         return "right" if names == [question["expected_name"].lower()] else "wrong"
-    numbers, exact = answer["numbers"], question.get("exact", [])
     # also_accepted: the year as a simple mean of the months or weighted by their hours, when both readings are fair.
-    close = any(
-        len(numbers) == len(expected)
-        and all(abs(n - e) <= (0 if i in exact else question["tolerance"]) for i, (n, e) in enumerate(zip(numbers, expected)))
-        for expected in (question["expected"], question.get("also_accepted", question["expected"])))
-    return "right" if close else "wrong"
+    return "right" if close(question["expected"]) or close(question.get("also_accepted", question["expected"])) else "wrong"
 
 
 def ask(question, condition, args, folder):
@@ -94,7 +104,7 @@ def run_condition(condition, jobs, args, lines, write):
                     return
                 continue
             answer = result["structured_output"]
-            row = {"condition": condition, "question": question["id"], "run": run, "model": args.model,
+            row = {"condition": condition, "question": question["id"], "run": run, "wording": args.wording, "model": args.model,
                    "effort": args.effort, "grade": grade(question, answer, condition), "answer": answer, "calls": calls,
                    "seconds": round(time.time() - started, 1), "usage": result.get("usage"),
                    "api_price_usd": result.get("total_cost_usd")}
@@ -104,12 +114,12 @@ def run_condition(condition, jobs, args, lines, write):
 
 
 def summary(rows, questions):
-    print("\ncondition  right  wrong without warning  refused  tool calls  equivalent API price")
+    print("\ncondition  right  other reading  wrong without warning  refused  tool calls  equivalent API price")
     for condition in "ABC":
         mine = [r for r in rows if r["condition"] == condition]
         if mine:
             grades = collections.Counter(r["grade"] for r in mine)
-            print(f"{condition:9}  {grades['right']:>2}/{len(mine):<2}  {grades['wrong']:>21}  {grades['refused']:>7}"
+            print(f"{condition:9}  {grades['right']:>2}/{len(mine):<2}  {grades['other reading']:>13}  {grades['wrong']:>21}  {grades['refused']:>7}"
                   f"  {sum(len(r['calls']) for r in mine):>10}  US$ {sum(r['api_price_usd'] or 0 for r in mine):.2f}")
     print("\nquestion  A  B  C   (right answers / runs)")
     for q in questions:
@@ -126,6 +136,7 @@ if __name__ == "__main__":
     parser.add_argument("--results", type=pathlib.Path, default=HERE.parent / "data" / "agent_eval" / "answers.jsonl")
     parser.add_argument("--model", default="claude-sonnet-5-6")
     parser.add_argument("--effort", default="medium")
+    parser.add_argument("--wording", choices=["plain", "guided"], default="plain", help="how the questions are asked")
     parser.add_argument("--conditions", default="ABC")
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--pilot", action="store_true", help="open questions only, one run")
@@ -133,12 +144,14 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     questions = json.loads((HERE / "questions.json").read_text(encoding="utf-8"))
+    questions = [worded(q, args.wording) for q in questions]
     if args.pilot:
         questions, args.runs = [q for q in questions if not q["held_out"]], 1
     rows = []
     if args.results.exists():
         rows = [json.loads(line) for line in args.results.read_text(encoding="utf-8").splitlines()]
-    done = {(r["condition"], r["question"], r["run"], r["model"], r["effort"]) for r in rows}
+    done = {(r["condition"], r["question"], r["run"], r["model"], r["effort"]) for r in rows
+            if r.get("wording", "guided") == args.wording}  # the first pilot has no wording in its rows
     handle = args.results.open("a", encoding="utf-8")
 
     def write(row):
@@ -154,4 +167,4 @@ if __name__ == "__main__":
         for item in waiting:
             item.result()
     handle.close()
-    summary([r for r in rows if r["model"] == args.model and r["effort"] == args.effort], questions)
+    summary([r for r in rows if r.get("wording", "guided") == args.wording and r["model"] == args.model and r["effort"] == args.effort], questions)

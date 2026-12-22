@@ -8,14 +8,19 @@ Protótipo de estudo. Em 04/12/2026, o TIAGO (assistente de IA do ONS) errou a s
 | B | Tabelas gold, com contrato, descrição e regra de agregação por coluna |
 | C | Métricas do MetricFlow, sem escrever SQL |
 
-O agente não tem outras ferramentas, memória nem configurações do projeto. A correção é feita por regra, sem IA como juiz: **certa**, **errada sem aviso** ou **recusada**.
+O agente não tem outras ferramentas, memória nem configurações do projeto. A correção é feita por regra, sem IA como juiz: **certa**, **outra leitura** (a pergunta era aberta e a resposta usou outra definição razoável), **errada sem aviso** ou **recusada**.
 
 ```bash
 pip install -r requirements-dbt.txt
 python agent_eval/prepare.py           # dados, gold, os três bancos e o gabarito (sem IA)
 python agent_eval/run_eval.py --pilot  # 10 perguntas abertas x 3 condições = 30 respostas
 python agent_eval/run_eval.py --runs 3 # 15 perguntas x 3 condições x 3 vezes = 135 respostas
+# --wording guided faz as mesmas perguntas com a base e a conta escritas no enunciado
 ```
+
+## Com e sem dica
+
+O primeiro piloto usou perguntas que já diziam a base e, em alguns casos, a conta. As três condições acertaram 30 de 30, então ele não separava uma da outra. As versões sem dica (`plain` em `questions.json`) foram escritas depois desse empate, e por isso não são um teste planejado desde o início. Os valores aceitos como outra leitura foram escritos antes de rodar.
 
 ## Limites
 
