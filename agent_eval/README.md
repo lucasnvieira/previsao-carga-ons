@@ -22,6 +22,13 @@ python agent_eval/run_eval.py --runs 3 # 15 perguntas x 3 condições x 3 vezes 
 
 O primeiro piloto usou perguntas que já diziam a base e, em alguns casos, a conta. As três condições acertaram 30 de 30, então ele não separava uma da outra. As versões sem dica (`plain` em `questions.json`) foram escritas depois desse empate, e por isso não são um teste planejado desde o início. Os valores aceitos como outra leitura foram escritos antes de rodar.
 
+| Piloto (22/12/2026, Sonnet 5.6, 10 perguntas, uma vez) | A | B | C |
+|---|---|---|---|
+| Com dica | 10/10 | 10/10 | 10/10 |
+| Sem dica | 9/10 e 1 outra leitura | 10/10 | 10/10 |
+
+A outra leitura foi a carga de outubro de 2026: a condição A usou a curva horária e avisou que não era o dado mensal; B e C disseram que o mês ainda não foi publicado. O empate não mostra vantagem da Gold nem das métricas neste conjunto, e não prova que elas não ajudam em perguntas mais difíceis.
+
 ## Limites
 
 - **Não é uma repetição do TIAGO.** O modelo, as instruções e as ferramentas são outros. As respostas do TIAGO servem de referência, não de quarta condição.

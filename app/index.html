@@ -184,6 +184,20 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
           </table>
         </div></div>
         <p>Os valores lidos direto dos arquivos bateram em todos os casos, mas as agregações entre subsistemas erraram em três de quatro perguntas. O TIAGO é útil para descobrir qual base usar e explorar os dados rápido. Ele aceita correção, mas só quando alguém aponta o erro. Para um número que vai para uma decisão, vale abrir o SQL da resposta e conferir se a soma, o período e a unidade estão certos.</p>
+        <h3>Como perguntar e como conferir</h3>
+        <p>"Quanto a carga do Brasil cresceu em 2026?" parece uma pergunta simples, mas de janeiro a setembro a resposta é 3,24% pela carga mensal e 1,40% pela curva horária. As duas contas estão certas. Uma boa pergunta diz:</p>
+        <ul>
+          <li><strong>a base:</strong> carga mensal consolidada ou curva horária;</li>
+          <li><strong>o período:</strong> 2026 ainda não fechou, então a comparação é com os mesmos meses de 2025;</li>
+          <li><strong>a unidade:</strong> MWmed é potência média, GWh é energia;</li>
+          <li><strong>a conta:</strong> somar entre subsistemas, tirar a média ao longo do tempo.</li>
+        </ul>
+        <p>Perguntar bem não basta. Na primeira pergunta ao TIAGO eu já tinha pedido a soma, e ele tirou a média. Duas conferências rápidas pegam dois dos erros da tabela, mesmo sem abrir o SQL:</p>
+        <ul>
+          <li><strong>O todo é maior que as partes?</strong> O Sudeste/Centro-Oeste sozinho teve 46.122 MWmed em setembro de 2026, então 21.005 não pode ser o Brasil inteiro.</li>
+          <li><strong>A média está entre o menor e o maior mês?</strong> Nenhum mês de 2025 chegou perto de 1.006.668 MWmed.</li>
+        </ul>
+        <p>Para ver se o problema era a pergunta, fiz também um teste pequeno com outro agente, o Claude Code: dez perguntas, uma vez cada, sobre os arquivos do ONS, sobre tabelas já tratadas e sobre métricas prontas. Com a base e a conta no enunciado, acertou 30 de 30. Sem essas dicas, acertou 29 de 30, e a outra resposta usou a curva horária e avisou. Nesse teste, a forma de perguntar quase não mudou o resultado. É pouco para concluir que vale para outros agentes, mas reforça que conferir importa tanto quanto perguntar.</p>
       </div>
     </section>
 

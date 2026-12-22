@@ -184,6 +184,20 @@ fit = model.fit(start_params=fit.params, method="bfgs")</code></pre>
           </table>
         </div></div>
         <p>Values read straight from the files matched in every case, but aggregations across subsystems went wrong in three of four questions. TIAGO is useful to find the right dataset and explore data quickly. It accepts corrections, but only when someone points out the error. For a number that feeds a decision, open the SQL behind the answer and check the sum, the period and the unit.</p>
+        <h3>How to ask and how to check</h3>
+        <p>"How much did Brazil's load grow in 2026?" sounds like a simple question, but from January to September the answer is 3.24% in the monthly load and 1.40% in the hourly curve. Both calculations are right. A good question states:</p>
+        <ul>
+          <li><strong>the dataset:</strong> consolidated monthly load or hourly curve;</li>
+          <li><strong>the period:</strong> 2026 is not over, so the comparison is with the same months of 2025;</li>
+          <li><strong>the unit:</strong> average MW is mean power, GWh is energy;</li>
+          <li><strong>the calculation:</strong> add across subsystems, average over time.</li>
+        </ul>
+        <p>Asking well is not enough. In my first question to TIAGO I had already asked for the sum, and it returned the mean. Two quick checks catch two of the errors in the table, even without opening the SQL:</p>
+        <ul>
+          <li><strong>Is the whole larger than its parts?</strong> The Southeast/Central-West alone had 46,122 average MW in September 2026, so 21,005 cannot be all of Brazil.</li>
+          <li><strong>Is the mean between the lowest and the highest month?</strong> No month of 2025 came close to 1,006,668 average MW.</li>
+        </ul>
+        <p>To see whether the question was the problem, I also ran a small test with another agent, Claude Code: ten questions, once each, on the ONS files, on tables already modeled and on ready-made metrics. With the dataset and the calculation in the question, it got 30 of 30 right. Without those hints it got 29 of 30, and the other answer used the hourly curve and said so. In this test, the way of asking barely changed the result. That is too little to extend to other agents, but it supports the idea that checking matters as much as asking.</p>
       </div>
     </section>
 
