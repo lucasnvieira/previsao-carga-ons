@@ -1,0 +1,7 @@
+# Gold layer and metrics (dbt/). Kept apart from requirements.txt: the forecast does not need them.
+pandas==3.1.2
+pyarrow==26.0.1
+duckdb>=1.4,<3
+dbt-core>=1.10,<1.13
+dbt-duckdb>=1.10,<1.12
+dbt-metricflow==0.16.0

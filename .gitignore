@@ -3,6 +3,11 @@ data/
 *.csv
 *.json
 !.github/**/*.json
+!agent_eval/questions.json
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+logs/
 *.parquet
 
 # Python

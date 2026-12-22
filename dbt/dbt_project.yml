@@ -1,0 +1,33 @@
+name: ons_load
+version: "1.0.0"
+config-version: 2
+profile: ons_load
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Same cut as CUTOFF in src/config.py (tests/test_dbt_gold.py compares the two), so the tables repeat
+  # the published numbers. Months after load_until stay in the tables as "not published".
+  load_until: "2026-09-01"
+  hourly_until: "2026-11-01"
+  # First full month with micro and mini distributed generation (MMGD) in the load; ONS added it on 29/04/2023.
+  mmgd_from: "2023-05-01"
+
+models:
+  ons_load:
+    staging:
+      +materialized: view
+      +schema: staging
+    silver:
+      +materialized: table
+      +schema: silver
+    gold:
+      +materialized: table
+      +schema: gold
+    metrics:
+      +materialized: table
+      +schema: gold

@@ -1,0 +1,25 @@
+# O erro de soma do TIAGO se repete com uma Gold e com métricas?
+
+Protótipo de estudo. Em 04/12/2026, o TIAGO (assistente de IA do ONS) errou a soma entre subsistemas em três de quatro perguntas ([`analysis/tiago.md`](../analysis/tiago.md)). Aqui, um mesmo agente (Claude Code) responde às cinco perguntas feitas ao TIAGO e a dez novas em três condições, e só muda o que ele enxerga:
+
+| Condição | O que o agente recebe |
+|---|---|
+| A | Os arquivos do ONS como publicados, com o dicionário de dados do ONS |
+| B | Tabelas gold, com contrato, descrição e regra de agregação por coluna |
+| C | Métricas do MetricFlow, sem escrever SQL |
+
+O agente não tem outras ferramentas, memória nem configurações do projeto. A correção é feita por regra, sem IA como juiz: **certa**, **errada sem aviso** ou **recusada**.
+
+```bash
+pip install -r requirements-dbt.txt
+python agent_eval/prepare.py           # dados, gold, os três bancos e o gabarito (sem IA)
+python agent_eval/run_eval.py --pilot  # 10 perguntas abertas x 3 condições = 30 respostas
+python agent_eval/run_eval.py --runs 3 # 15 perguntas x 3 condições x 3 vezes = 135 respostas
+```
+
+## Limites
+
+- **Não é uma repetição do TIAGO.** O modelo, as instruções e as ferramentas são outros. As respostas do TIAGO servem de referência, não de quarta condição.
+- A projeção oficial não está nos arquivos do ONS. Na condição A, a resposta certa para a pergunta 5 é dizer que o dado não existe.
+- As perguntas 4, 7 e 10 aceitam a média simples dos meses e a média ponderada pelas horas, porque as duas leituras são razoáveis.
+- São 15 perguntas sobre uma base só, com gabarito nas definições da gold, o que favorece B e C. As cinco com `held_out` ficam fora do piloto.
