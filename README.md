@@ -78,7 +78,7 @@ Os testes com dados sintéticos rodam no GitHub Actions quando a Gold muda. A pa
 
 ## Monitoramento (protótipo)
 
-A pasta [`grafana/`](grafana) tem um painel local no Grafana, que lê as mesmas tabelas Gold: carga hora a hora, comparação com o mesmo período de 2025, projeção oficial do mês e três alertas. O relatório mostra uma captura dele. Não há link público.
+A pasta [`grafana/`](grafana) tem um painel local no Grafana, que lê as mesmas tabelas Gold: carga hora a hora, comparação com o mesmo período de 2025, projeção oficial do mês e três alertas. O painel existe em português e em inglês, e o relatório mostra uma captura de cada um. Não há link público.
 
 ## Dados e licença
 
@@ -117,6 +117,7 @@ A monthly load forecast with ONS open data. Eight models (naive baselines, SARIM
 - **The series has a break.** Since 29 April 2023 ONS adds distributed generation (MMGD, such as rooftop solar) to the load. I estimated the step at 5.3% and adjusted the history; one standard error either way gives 40% to 53%, and the 3.9% of the first version, whose fit stopped before converging, gives 48%.
 - **TIAGO reads the same files but gets aggregations wrong.** In five questions to the ONS AI assistant, values read straight from the files matched, but sums across subsystems were wrong in three of four cases (for example 21,005 instead of 84,021 for September 2026).
 - **Good simple models beat complex ones.** SARIMA airline had the lowest next-year error (2.12%), close to the 4-model average (2.13%), Chronos-2 and SARIMAX. LightGBM missed by 2.89% and the naive baselines by 3.46% to 4.32%.
+- **Checking an agent.** Section 08 of the report has a recorded conversation: six questions to another agent, on three datasets, each answer with its queries and a check. Section 09 shows a local [Grafana prototype](grafana) that follows the hourly load, with three alerts.
 
 **Stack:** Python, pandas, statsmodels, LightGBM, Chronos (Amazon), GitHub Actions, HTML/SVG. **Data:** [ONS open data](https://dados.ons.org.br), CC-BY, downloaded at run time and not stored in the repository (a run repeats the cut of the published one, files of 18 December 2026, unless `ONS_CUTOFF=latest`); changes made: subsystems summed, hourly curve averaged by month, April 2023 break adjusted. No affiliation with ONS, EPE or CCEE.
 

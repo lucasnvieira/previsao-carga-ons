@@ -21,6 +21,7 @@ TOKENS = re.compile(r"'[^']*'|\w+(?:\.\w+)*|::|>=|<=|<>|\|\||[^\s\w]")
 CLAUSES = {"select", "from", "where", "group", "order", "having", "limit", "union", "join", "left", "with"}
 COMPARE = {"=", "<", ">", ">=", "<=", "<>"}
 SHORT = 60  # a list or a filter up to this size stays on one line
+LONG = 72  # an expression above this size is opened, one argument per line
 
 
 def layout(sql):
@@ -47,6 +48,34 @@ def layout(sql):
             out += (" " if i and (words or opens or star or before == "," or binary(i) or binary(i - 1)) else "") + t
         return out
 
+    def split(start, end, separator):
+        """Ranges between the separators that are outside parentheses; AND starts its line, a comma ends it."""
+        ranges, depth, begin = [], 0, start
+        for i in range(start, end):
+            depth += {"(": 1, ")": -1}.get(tokens[i], 0)
+            if depth == 0 and low[i] == separator and i > start:
+                ranges.append((begin, i))
+                begin = i if separator == "and" else i + 1
+        return ranges + [(begin, end)]
+
+    def fold(start, end, pad, lead="", comma=""):
+        """One expression: in one line when it fits, otherwise opened at a division or at its widest parentheses."""
+        whole = pad + lead + join(tokens[start:end]) + comma
+        if len(whole) <= LONG:
+            return [whole]
+        parts = split(start, end, "/")
+        if len(parts) == 2 and all("(" in tokens[x:y] for x, y in parts):
+            (_, cut), _ = parts
+            return [pad + lead + join(tokens[start:cut]), pad + "  / " + join(tokens[cut + 1:end]) + comma]
+        opens = max((i for i in range(start, end) if tokens[i] == "("), key=lambda i: close[i] - i, default=None)
+        if opens is None:
+            return [whole]
+        condition = low[opens + 1] == "where"
+        parts = split(opens + 1, close[opens], "and" if condition else ",")
+        inside = [pad + ("    " if condition and n else "  ") + join(tokens[x:y]) + ("," if not condition and n < len(parts) - 1 else "")
+                  for n, (x, y) in enumerate(parts)]
+        return [pad + lead + join(tokens[start:opens + 1]), *inside, pad + join(tokens[close[opens]:end]) + comma]
+
     def block(start, end, pad):
         """The lines of one query, from start to end; its subqueries are indented."""
         lines, i, clause, cte = [], start, "", False
@@ -69,6 +98,9 @@ def layout(sql):
             name = join(tokens[head:items[0][0]])
             nested = [any(tokens[k] == "(" and low[k + 1] in {"select", "with"} for k in range(*x)) for x in items]
             whole = join(tokens[head:i])
+            if clause == "union":  # room between the parts
+                lines.extend(["", pad + whole, ""])
+                continue
             if not any(nested) and (len(whole) <= SHORT or separator is None):
                 lines.append(pad + whole)
                 continue
@@ -81,7 +113,7 @@ def layout(sql):
                 here = pad if lead else inner
                 opens = next((k for k in range(x, y) if tokens[k] == "(" and low[k + 1] in {"select", "with"}), None)
                 if opens is None:
-                    lines.append(here + lead + join(tokens[x:y]) + comma)
+                    lines.extend(fold(x, y, here, lead, comma))
                 else:
                     lines.append(here + lead + join(tokens[x:opens] + ["("]))
                     lines.extend(block(opens + 1, close[opens], here + "  "))
@@ -95,7 +127,9 @@ def layout(sql):
 
 def query(call):
     if "query" in call:
-        return {"sql": layout(call["query"])}
+        # One recorded query ends in a loose SELECT, and the database refused it: the page says so.
+        incomplete = bool(re.search(r"\bselect\s*$", call["query"], re.I))
+        return {"sql": layout(call["query"]), **({"incomplete": True} if incomplete else {})}
     if "metrics" in call:
         return {"metrics": {k: v for k, v in call.items() if k != "tool"}}
     return None

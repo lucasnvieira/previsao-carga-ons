@@ -9,8 +9,11 @@ sys.path.insert(0, str(ROOT / "agent_eval"))
 import export_conversation as export  # noqa: E402
 
 PAGE = (ROOT / "app" / "index.html").read_text(encoding="utf-8")
+PAGE_EN = (ROOT / "app" / "en" / "index.html").read_text(encoding="utf-8")
 SCRIPT = (ROOT / "app" / "conversa.js").read_text(encoding="utf-8")
 DATA = json.loads(export.OUT.read_text(encoding="utf-8").split("window.CONVERSA = ")[1].strip().rstrip(";"))
+TRANSLATION_FILE = (ROOT / "app" / "en" / "conversa-traducao.js").read_text(encoding="utf-8")
+TRANSLATION = json.loads(TRANSLATION_FILE.split("window.CONVERSA_EN = ")[1].strip().rstrip(";"))
 squash = lambda sql: re.sub(r"\s+", "", sql)
 
 
@@ -46,6 +49,46 @@ where a = '(,'
 order by 1"""
 
 
+def test_layout_opens_long_expressions():
+    sample = ("select max(a), count(*) filter (where day_of_the_month >= '2026-11-01' and day_of_the_month < '2026-12-01') n, "
+              "sum(try_cast(value_of_the_subsystem as double))/count(try_cast(value_of_the_subsystem as double)) m from x union all select 1")
+    assert export.layout(sample) == """select
+  max(a),
+  count(*) filter (
+    where day_of_the_month >= '2026-11-01'
+      and day_of_the_month < '2026-12-01'
+  ) n,
+  sum(try_cast(value_of_the_subsystem as double))
+    / count(try_cast(value_of_the_subsystem as double)) m
+from x
+
+union all
+
+select 1"""
+
+
+def test_the_incomplete_query_is_marked():
+    shown = [x for q in DATA["questions"] for a in q["answers"].values() for x in a["queries"] if "sql" in x]
+    assert [x["sql"].split()[-1].lower() == "select" for x in shown] == [x.get("incomplete", False) for x in shown]
+    assert sum(x.get("incomplete", False) for x in shown) == 1
+
+
+def test_translation_keeps_every_number():
+    def values(text, group, decimal):
+        found = re.findall(r"\d+(?:[.,]\d+)*", text)
+        return sorted(float(x.replace(group, "").replace(decimal, ".")) for x in found if len(x) > 3)
+
+    assert {int(k) for k in TRANSLATION} == {q["id"] for q in DATA["questions"]}
+    for q in DATA["questions"]:
+        for base, answer in q["answers"].items():
+            assert values(answer["text"], ".", ",") == values(TRANSLATION[str(q["id"])][base], ",", "."), (q["id"], base)
+
+
+def test_both_pages_have_the_same_sections():
+    sections = lambda page: re.findall(r'<section class="container passo" id="([\w-]+)">\s*<p class="mono numero">(\d+)</p>', page)
+    assert sections(PAGE) == sections(PAGE_EN) and len(sections(PAGE)) == 10
+
+
 def test_charts_agree_with_the_answers():
     f, by_id = DATA["figures"], {q["id"]: q["answers"]["B"] for q in DATA["questions"]}
     assert abs(sum(f["parts"].values()) - by_id[1]["numbers"][0]) < 2
@@ -57,9 +100,9 @@ def test_charts_agree_with_the_answers():
 
 def test_forecast_range_is_the_one_of_the_report():
     for value in re.search(r"p10: (\d+), p90: (\d+)", SCRIPT).groups():
-        assert f"{int(value):,}".replace(",", ".") in PAGE
+        assert f"{int(value):,}".replace(",", ".") in PAGE and f"{int(value):,}" in PAGE_EN
 
 
 def test_nothing_private_in_the_published_files():
-    for text in (export.RECORDED.read_text(encoding="utf-8"), export.OUT.read_text(encoding="utf-8"), SCRIPT):
+    for text in (export.RECORDED.read_text(encoding="utf-8"), export.OUT.read_text(encoding="utf-8"), SCRIPT, TRANSLATION_FILE):
         assert not re.search(r"[A-Z]:\\\\|/home/|/Users/|@\w+\.com|sk-ant", text)

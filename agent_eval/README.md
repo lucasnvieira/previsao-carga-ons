@@ -31,7 +31,7 @@ A outra leitura foi a carga de outubro de 2026: a condição A usou a curva hor�
 
 ## Conversa gravada no relatório
 
-`recorded/sem_dica_2026-12-22.jsonl` guarda as 30 respostas do piloto sem dica. `export_conversation.py` leva seis perguntas para `app/conversa-dados.js`, sem mudar o texto nem as consultas (no SQL só entram quebras de linha, recuo e espaços). Os números dos gráficos saem das tabelas gold, não das respostas.
+`recorded/sem_dica_2026-12-22.jsonl` guarda as 30 respostas do piloto sem dica. `export_conversation.py` leva seis perguntas para `app/conversa-dados.js`, sem mudar o texto nem as consultas (no SQL só entram quebras de linha, recuo e espaços). Os números dos gráficos saem das tabelas gold, não das respostas. Das 24 consultas SQL gravadas nessas seis perguntas, uma termina num `SELECT` solto, que o banco recusa: a página avisa. A tradução para o inglês fica em `app/en/conversa-traducao.js`.
 
 ## Limites
 

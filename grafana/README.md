@@ -31,6 +31,6 @@ Painel em http://localhost:3000. As duas `--vars` abrem o corte do relatório pu
 
 - `views.sql`: todas as regras (limite, comparações, estimativa, alertas), uma vez só. Painéis e alertas só leem.
 - `load.py`: leva as tabelas gold para o PostgreSQL numa transação e registra horas novas e horas revisadas.
-- `dashboards/` e `provisioning/`: painel, fonte e três alertas em arquivo, sem clique na tela.
+- `dashboards/` e `provisioning/`: painel (`carga-sin.json` em português, `sin-load.json` em inglês), fonte e três alertas em arquivo, sem clique na tela.
 
 O Grafana entra no banco com um usuário que só lê o esquema `monitor`. Dados: ONS, licença CC-BY.
