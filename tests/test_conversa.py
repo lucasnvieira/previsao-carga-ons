@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "agent_eval"))
+sys.path.append(str(ROOT / "agent_eval"))  # last: src also has a prepare.py
 import export_conversation as export  # noqa: E402
 
 PAGE = (ROOT / "app" / "index.html").read_text(encoding="utf-8")
