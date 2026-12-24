@@ -1,0 +1,60 @@
+# Three rules, read from monitor.alert_status (../../views.sql). They only change state on the
+# screen: Grafana has no mail server or webhook here, so nothing is sent to anyone.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: carga
+    folder: ONS
+    interval: 1m
+    rules:
+      - uid: carga-acima-do-limite
+        title: Carga acima do limite
+        condition: B
+        for: 0s
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: "O pico das últimas 24 horas publicadas passou da maior carga do último ano completo."
+        labels: { tema: carga }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ons
+            model: { refId: A, format: table, rawQuery: true, editorMode: code, rawSql: "SELECT value - threshold AS value FROM monitor.alert_status WHERE rule = 'load_above_limit'" }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+      - uid: dado-atrasado
+        title: Dado atrasado
+        condition: B
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: "Mais de 72 horas desde a última hora publicada. O ONS costuma levar cerca de dois dias."
+        labels: { tema: dado }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ons
+            model: { refId: A, format: table, rawQuery: true, editorMode: code, rawSql: "SELECT value - threshold AS value FROM monitor.alert_status WHERE rule = 'data_late'" }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+      - uid: horas-faltando
+        title: Horas faltando
+        condition: B
+        for: 0s
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: "Falta ao menos uma hora entre o começo do mês e a última hora publicada."
+        labels: { tema: dado }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ons
+            model: { refId: A, format: table, rawQuery: true, editorMode: code, rawSql: "SELECT value - threshold AS value FROM monitor.alert_status WHERE rule = 'missing_hours'" }
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }

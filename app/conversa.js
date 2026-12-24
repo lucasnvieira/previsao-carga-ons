@@ -6,7 +6,11 @@
   if (!root || !DATA) return;
 
   const F = DATA.figures;
-  const BASES = [["A", "Arquivos do ONS"], ["B", "Tabelas tratadas"], ["C", "Métricas prontas"]];
+  const BASES = [
+    ["A", "Arquivos do ONS", "Os arquivos como o ONS publica, com uma linha por subsistema. A soma fica por conta do agente."],
+    ["B", "Tabelas tratadas", "As tabelas deste projeto, com a carga do Brasil já somada e a descrição de cada coluna."],
+    ["C", "Métricas prontas", "A conta já está definida. O agente escolhe a métrica e o período, sem escrever SQL."],
+  ];
   const SUBSYSTEMS = { SE: "Sudeste/CO", NE: "Nordeste", S: "Sul", N: "Norte" };
   const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov"];
   const main = D.models.find((m) => m.model === MAIN);
@@ -229,7 +233,7 @@
   }
 
   // ---------- page ----------
-  const bases = root.querySelector(".segmentado"), questions = root.querySelector(".conversa-perguntas"), talk = root.querySelector(".conversa-fala");
+  const bases = root.querySelector(".segmentado"), questions = root.querySelector(".conversa-perguntas"), about = root.querySelector(".conversa-base p"), talk = root.querySelector(".conversa-fala");
   const press = (box, value) => box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.value === String(value))));
   const button = (value, label, go) => {
     const b = el("button", "", label);
@@ -245,6 +249,7 @@
   function show() {
     const q = DATA.questions.find((x) => x.id === state.question), a = q.answers[state.base], view = VIEWS[q.id];
     press(bases, state.base);
+    about.textContent = BASES.find(([code]) => code === state.base)[2];
     press(questions, q.id);
 
     const reply = el("div", "conversa-agente");
@@ -255,12 +260,12 @@
     else head.append(el("strong", "", view.headline(a.numbers)), " ", el("span", "", view.unit));
     const grade = el("p", `conversa-nota${a.grade === "other reading" ? " outra" : ""}`);
     grade.append(icon(gradeIcon), gradeText);
-    reply.append(el("p", "conversa-voce", q.text), trail(a), head, grade, render(a.text));
+    reply.append(el("p", "conversa-quem", "Pergunta"), el("p", "conversa-voce", q.text), el("p", "conversa-quem", "Resposta do agente (Claude Code, Sonnet 5.6, 22/12/2026)"), trail(a), head, grade, render(a.text));
 
     const check = el("figure", "conversa-confere"), box = el("div");
     const title = el("figcaption", "", view.check);
     if (view.scale) title.append(el("span", "", view.scale));
-    check.append(title, box, el("p", "", view.note));
+    check.append(el("p", "conversa-quem", "Conferência deste relatório"), title, box, el("p", "", view.note));
     if (a.queries.length) {
       const more = el("details", "conversa-consultas");
       more.open = open;

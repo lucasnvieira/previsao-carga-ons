@@ -1,0 +1,45 @@
+# Local test: PostgreSQL with the gold tables and Grafana reading them. Both ports open on this machine only.
+#   cp .env.example .env   (and write two passwords)
+#   docker compose up -d
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ons
+      POSTGRES_USER: ons
+      POSTGRES_PASSWORD: ${ONS_DB_PASSWORD:?copy .env.example to .env}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ons -d ons"]
+      interval: 2s
+      retries: 30
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GRAFANA_RO_PASSWORD: ${GRAFANA_RO_PASSWORD:?copy .env.example to .env}
+      # Read-only view without login, on this machine only. No usage statistics, news or update checks.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_USERS_DEFAULT_LANGUAGE: pt-BR
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: America/Sao_Paulo
+      GF_DATE_FORMATS_FULL_DATE: DD/MM/YYYY HH:mm
+      GF_DATE_FORMATS_INTERVAL_HOUR: "DD/MM HH[h]"
+      GF_DATE_FORMATS_INTERVAL_DAY: DD/MMM
+      GF_DATE_FORMATS_INTERVAL_MONTH: MM/YYYY
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/carga-sin.json
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/etc/grafana/dashboards:ro
+
+volumes:
+  db:

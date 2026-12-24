@@ -160,7 +160,7 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
         <ul>
           <li><strong>Usar a projeção oficial como valor central.</strong> Ela coincide com a previsão independente dos modelos, feita só com a série histórica.</li>
           <li><strong>Planejar a folga pelo cenário alto.</strong> Em operação, faltar energia custa mais do que sobrar, então a reserva deve olhar para os 90.991 MWmed, 2,5% acima da meta.</li>
-          <li><strong>Revisar com os dados diários.</strong> Dois meses fortes mudaram a chance de 10% para 45%. A previsão deve ser refeita a cada mês com a curva horária, e o código deste projeto faz isso com um comando.</li>
+          <li><strong>Revisar com os dados diários.</strong> Dois meses fortes mudaram a chance de 10% para 45%. A previsão deve ser refeita a cada mês com a curva horária, e o código deste projeto faz isso com um comando. A seção 09 mostra um protótipo para seguir a carga entre uma revisão e outra.</li>
           <li><strong>2026 está no rumo da projeção.</strong> De janeiro a setembro, a carga realizada (84.147 MWmed) ficou 0,4% acima da projeção oficial para o período, e o ano deve fechar perto de 85.296 MWmed.</li>
         </ul>
       </div>
@@ -197,22 +197,62 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
           <li><strong>O todo é maior que as partes?</strong> O Sudeste/Centro-Oeste sozinho teve 46.122 MWmed em setembro de 2026, então 21.005 não pode ser o Brasil inteiro.</li>
           <li><strong>A média está entre o menor e o maior mês?</strong> Nenhum mês de 2025 chegou perto de 1.006.668 MWmed.</li>
         </ul>
-        <h3>Conversa gravada com outro agente</h3>
-        <p>Para ver se o problema era a pergunta, fiz também um teste pequeno com outro agente, o Claude Code: dez perguntas, uma vez cada, sobre os arquivos do ONS, sobre tabelas já tratadas e sobre métricas prontas. Com a base e a conta no enunciado, acertou 30 de 30. Sem essas dicas, acertou 29 de 30, e a outra resposta usou a curva horária e avisou. Nesse teste, a forma de perguntar quase não mudou o resultado. É pouco para concluir que vale para outros agentes, mas reforça que conferir importa tanto quanto perguntar.</p>
-        <p>Abaixo estão seis dessas perguntas, sem as dicas. Troque a base para ver o que muda. O texto do agente é o original, e o gráfico de conferência é deste relatório.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="conversa-gravada">
+      <p class="mono numero">08</p>
+      <div class="passo-corpo">
+        <h2>Conversa gravada com outro agente</h2>
+        <p>Para ver se o problema do TIAGO era a pergunta, fiz um teste pequeno com outro agente, o Claude Code: dez perguntas, uma vez cada, sobre os arquivos do ONS, sobre tabelas já tratadas e sobre métricas prontas. Com a base e a conta no enunciado, ele acertou 30 de 30. Sem essas dicas, acertou 29 de 30, e a outra resposta usou a curva horária e avisou. Nesse teste, a forma de perguntar quase não mudou o resultado. É pouco para concluir que vale para outros agentes, mas reforça que conferir importa tanto quanto perguntar.</p>
+        <p>Abaixo estão seis dessas perguntas, sem as dicas. O texto do agente é o original, e o gráfico de conferência é deste relatório. Nada é enviado: as 18 respostas já estão gravadas na página.</p>
         <div class="conversa" id="conversa" hidden>
-          <div class="conversa-topo">
-            <p class="mono">Claude Code · Sonnet 5.6 · 22/12/2026</p>
-            <div class="conversa-base"><span id="conversa-base">Base</span><div class="segmentado" role="group" aria-labelledby="conversa-base"></div></div>
+          <div class="conversa-escolha">
+            <p class="conversa-passo" id="conversa-pergunta">1. Escolha a pergunta</p>
+            <div class="conversa-perguntas" role="group" aria-labelledby="conversa-pergunta"></div>
+            <p class="conversa-passo" id="conversa-base">2. Escolha a base que o agente consultou</p>
+            <div class="conversa-base"><div class="segmentado" role="group" aria-labelledby="conversa-base"></div><p></p></div>
           </div>
-          <div class="conversa-perguntas" role="group" aria-label="Perguntas"></div>
           <div class="conversa-fala"></div>
         </div>
       </div>
     </section>
 
+    <section class="container passo" id="monitoramento">
+      <p class="mono numero">09</p>
+      <div class="passo-corpo">
+        <h2>Monitoramento: um protótipo com Grafana</h2>
+        <p>Na tentativa de adaptar formas de visualização e monitoramento de dados, montei um protótipo com <a href="https://grafana.com/oss/grafana/">Grafana</a>, ferramenta de código aberto para acompanhar dados que chegam o tempo todo. O relatório responde a uma pergunta e para em novembro de 2026. O painel cuida do que vem depois: a carga saiu do esperado?</p>
+        <p>Ele lê as mesmas tabelas tratadas do projeto e acompanha a carga hora a hora, a comparação com o mesmo período de 2025 e a projeção oficial do mês. O limite do alerta é a maior hora de 2025, 106.149 MW.</p>
+        <figure class="painel">
+            <a class="so-claro" href="img/painel-claro.webp" target="_blank" rel="noopener">
+              <picture>
+                <source media="(max-width: 640px)" srcset="img/painel-claro-celular.webp" width="390" height="892">
+                <img src="img/painel-claro.webp" width="832" height="1050" loading="lazy" alt="Painel com fundo claro. Pico das últimas 24 horas: 107.809 MW, acima do limite de 106.149 MW. Dezembro até o dia 22: 10,0% acima de 2025 e estimativa 4,4% acima da projeção oficial. De 10 a 22 de dezembro, a curva horária de 2026 fica sempre acima da de 2025 e passa do limite em cinco dias.">
+              </picture>
+              <span class="painel-abrir"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M6.5 3H3v10h10V9.5M9.5 3H13v3.5M13 3 7.5 8.5"/></svg>Abrir o painel inteiro em outra aba</span>
+            </a>
+            <a class="so-escuro" href="img/painel-escuro.webp" target="_blank" rel="noopener">
+              <picture>
+                <source media="(max-width: 640px)" srcset="img/painel-escuro-celular.webp" width="390" height="892">
+                <img src="img/painel-escuro.webp" width="832" height="1050" loading="lazy" alt="Painel com fundo escuro. Pico das últimas 24 horas: 107.809 MW, acima do limite de 106.149 MW. Dezembro até o dia 22: 10,0% acima de 2025 e estimativa 4,4% acima da projeção oficial. De 10 a 22 de dezembro, a curva horária de 2026 fica sempre acima da de 2025 e passa do limite em cinco dias.">
+              </picture>
+              <span class="painel-abrir"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M6.5 3H3v10h10V9.5M9.5 3H13v3.5M13 3 7.5 8.5"/></svg>Abrir o painel inteiro em outra aba</span>
+            </a>
+          <figcaption class="legenda">Captura do protótipo em 24/12/2026, com dados até 22/12. O ONS publica a curva horária cerca de dois dias depois, então o painel não mostra a carga em tempo real.</figcaption>
+        </figure>
+        <h3>O que o painel mostrou</h3>
+        <ul>
+          <li><strong>A carga passou do limite.</strong> De 1 a 22 de dezembro, 16 horas ficaram acima do pico de 2025. A maior foi em 14/12, às 11h: 110.686 MW.</li>
+          <li><strong>Dezembro começou acima da projeção.</strong> Até o dia 22, a carga ficou 10,0% acima dos mesmos dias de 2025, e a estimativa do mês ficou 4,4% acima da projeção oficial. É parcial: supõe que os últimos nove dias cresçam no mesmo ritmo.</li>
+          <li><strong>O dado também precisa de alerta.</strong> Duas das três regras vigiam atraso e horas faltando, porque um número incompleto também leva a uma decisão errada.</li>
+        </ul>
+        <p>O protótipo roda localmente, sem link público, e os alertas aparecem só na tela. O painel, as regras e o passo a passo estão na pasta <a href="https://github.com/lucasnvieira/previsao-carga-ons/tree/main/grafana">grafana</a> do repositório.</p>
+      </div>
+    </section>
+
     <section class="container passo" id="limitacoes">
-      <p class="mono numero">08</p>
+      <p class="mono numero">10</p>
       <div class="passo-corpo">
         <h2>Limitações e próximos passos</h2>
         <ul>
