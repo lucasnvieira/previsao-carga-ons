@@ -58,6 +58,7 @@ pip install -r requirements.txt
 ./run_all.sh --skip-chronos  # verificação rápida, sem os modelos Chronos
 pip install pytest
 python -m pytest -q          # testes do código, com dados sintéticos, sem rede e sem Chronos
+git config core.hooksPath .githooks  # opcional: roda os mesmos testes antes de cada push
 ```
 
 Por padrão, a execução usa o corte da rodada publicada (arquivos de 18/12/2026: carga consolidada até setembro e curva horária até novembro de 2026), então os números se repetem mesmo com arquivos mais novos. Se o ONS revisar algum mês antes do corte, o `prepare.py` avisa. Para uma rodada nova, `ONS_CUTOFF=latest ./run_all.sh` usa todos os meses baixados e mostra os valores para o `CUTOFF` de `src/config.py`. O `requirements.txt` fixa as versões da rodada publicada (Python 3.12 ou mais novo).
