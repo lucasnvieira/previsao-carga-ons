@@ -92,7 +92,8 @@ Em 2026 fiz um projeto de previsão de receita num curso da Udacity, com oito mo
 
 - Os modelos usam só a própria série e o calendário. Temperatura, atividade econômica, data centers e geração distribuída ficam de fora; o Chronos-2 aceita covariáveis e é o próximo teste.
 - O ajuste da MMGD supõe um degrau constante, mas a geração distribuída cresceu aos poucos desde 2015.
-- A probabilidade vem de 11 anos de backtest, uma amostra pequena.
+- A probabilidade vem de 11 anos de backtest, uma amostra pequena, e supõe erros normais. Pelos erros observados, seriam 4 de 11 anos (36%) em vez de 45%.
+- A faixa mensal de 80% conteve 78% dos meses do backtest, mas só 4 de 15 na previsão feita em setembro de 2023, quando a carga acelerou.
 
 ## Uso de IA
 

@@ -246,7 +246,8 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
         <ul>
           <li>Os modelos usam só a própria série e o calendário. Temperatura, atividade econômica e a entrada de data centers e de geração distribuída, que a <a href="https://cenarioenergia.com.br/2026/04/09/carga-de-energia-no-brasil-deve-crescer-4-ao-ano-ate-2030-impulsionada-por-data-centers-e-geracao-distribuida/">projeção oficial cita como motores do crescimento</a>, ficam de fora. Um próximo passo é testar essas variáveis no SARIMAX e no Chronos-2, que aceita covariáveis.</li>
           <li>O ajuste da MMGD supõe um degrau constante. Na realidade a geração distribuída cresceu aos poucos desde 2015, então o crescimento antes de 2023 é o da carga sem MMGD.</li>
-          <li>A probabilidade vem de 11 anos de backtest, uma amostra pequena. O intervalo de 80% do SARIMA airline cobriu 91% dos meses no backtest, um pouco mais largo do que o necessário.</li>
+          <li>A probabilidade vem de 11 anos de backtest, uma amostra pequena, e supõe erros com distribuição normal. Pelos erros observados, a carga superou a previsão em pelo menos 0,25%, a margem que falta para a projeção oficial, em 4 dos 11 anos: a chance seria de 36%, em vez de 45%.</li>
+          <li>A faixa de 80% do gráfico conteve 78% dos meses quando avaliei cada previsão do backtest com os erros das outras dez. Na de setembro de 2023, porém, só 4 dos 15 meses ficaram dentro, porque a carga acelerou; uma nova mudança de ritmo teria o mesmo efeito. O intervalo de 80% do SARIMA airline cobriu 91% dos meses, um pouco mais largo do que o necessário.</li>
           <li>A estimativa de outubro e novembro pela curva horária tem erro médio de 1,6% para baixo. Quando o ONS consolidar esses meses, a previsão deve ser refeita.</li>
         </ul>
         <h3>Referências</h3>
