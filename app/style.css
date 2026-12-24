@@ -307,3 +307,74 @@ tr.destaque td { font-weight: 600; }
   .topo nav a.nav-icone { display: inline-flex; }
   .nav-icone span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+
+/* Recorded conversation with an agent (section 07) */
+.conversa { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); margin: 0 0 1rem; }
+.conversa-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--borda); }
+.conversa-topo p { margin: 0; color: var(--texto-2); }
+.conversa-base { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: var(--texto-2); }
+.conversa-perguntas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--borda); }
+.conversa-perguntas button { font: inherit; font-size: 0.85rem; line-height: 1.35; text-align: left; color: var(--texto); background: none; border: 1px solid var(--borda); border-radius: var(--raio); padding: 0.5rem 0.7rem; cursor: pointer; }
+.conversa-perguntas button:hover { border-color: var(--destaque); color: var(--destaque); }
+.conversa-perguntas button[aria-pressed="true"] { background: var(--destaque-suave); border-color: var(--destaque); color: var(--destaque); }
+.conversa :is(button, summary):focus-visible { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.conversa-fala { display: grid; grid-template-columns: minmax(0, 1fr); }
+.conversa-agente, .conversa-confere { min-width: 0; margin: 0; padding: 1rem; }
+.conversa-confere { border-top: 1px solid var(--borda); }
+@media (min-width: 760px) {
+  .conversa-perguntas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .conversa-fala { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .conversa-confere { border-top: 0; border-left: 1px solid var(--borda); }
+}
+.conversa-voce { width: fit-content; max-width: 92%; margin: 0 0 0.9rem auto; font-size: 0.95rem; line-height: 1.45; background: var(--destaque-suave); border-radius: 10px 10px 2px 10px; padding: 0.55rem 0.85rem; }
+.conversa-trilha { font-size: 0.8rem; color: var(--texto-2); margin: 0 0 0.6rem; overflow-wrap: anywhere; }
+.conversa-trilha code { font-size: 0.75rem; }
+.conversa-manchete { margin: 0; line-height: 1.25; }
+.conversa-manchete strong { font-family: var(--fonte-titulo); font-size: 1.75rem; }
+.conversa-manchete strong.sem { font-size: 1.35rem; }
+.conversa-manchete span { color: var(--texto-2); }
+.conversa-nota { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; color: var(--texto-2); margin: 0.25rem 0 0.8rem; }
+.conversa-nota svg { flex: none; color: var(--s-dublin); }
+.conversa-nota.outra svg { color: var(--s-amsterdam); }
+.conversa-texto { font-size: 0.95rem; line-height: 1.6; }
+.conversa-texto p { margin: 0 0 0.6rem; }
+.conversa-texto ul { margin: 0 0 0.6rem; padding-left: 1.2rem; }
+.conversa-texto ul li { margin-bottom: 0.25rem; }
+.conversa-tabela { overflow-x: auto; margin-bottom: 0.8rem; }
+.conversa-tabela table { width: auto; margin: 0; }
+.conversa-consultas { margin-top: 0.9rem; }
+.conversa-consultas summary { cursor: pointer; font-size: 0.9rem; color: var(--destaque); width: fit-content; }
+.conversa-consultas pre { background: var(--fundo); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; padding: 0.7rem 0.8rem; margin: 0.6rem 0 0; }
+.conversa-confere figcaption { font-family: var(--fonte-titulo); font-weight: 500; line-height: 1.35; margin-bottom: 0.9rem; }
+.conversa-confere figcaption span { display: block; font-family: var(--fonte-texto); font-weight: 400; font-size: 0.8rem; color: var(--texto-2); }
+.conversa-confere svg { display: block; overflow: visible; }
+.conversa-confere p { font-size: 0.9rem; color: var(--texto-2); margin: 0.8rem 0 0; }
+.conversa-rotulo { font-size: 12px; fill: var(--texto); font-variant-numeric: tabular-nums; }
+.conversa-rotulo.fraco { fill: var(--texto-2); }
+.conversa-rotulo.forte { font-weight: 600; }
+.conversa-rotulo.azul { fill: var(--s-campinas); }
+.conversa-rotulo.valor { font-family: var(--fonte-titulo); font-size: 15px; font-weight: 600; }
+.conversa-barra.azul { fill: var(--s-campinas); }
+.conversa-barra.cinza { fill: var(--s-global); }
+.conversa-haste { stroke-width: 3; }
+.conversa-haste.azul, .conversa-ponto.azul { stroke: var(--s-campinas); }
+.conversa-haste.cinza, .conversa-ponto.cinza { stroke: var(--s-global); }
+.conversa-ponto { stroke-width: 2; }
+.conversa-ponto.azul { fill: var(--s-campinas); }
+.conversa-ponto.cinza { fill: var(--s-global); }
+.conversa-ponto.vazio { fill: var(--superficie); }
+.conversa-faixa { fill: var(--s-campinas); opacity: 0.2; }
+.conversa-vazio { fill: var(--grade); opacity: 0.6; }
+.conversa-guia { stroke: var(--eixo); stroke-width: 1; stroke-dasharray: 3 3; }
+.serie.conversa-cinza { stroke: var(--s-global); }
+.conversa-lista { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
+.conversa-lista li, .passo-corpo .conversa-lista li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: start; gap: 0 0.6rem; margin: 0; padding: 0.45rem 0; border-top: 1px solid var(--borda); }
+.conversa-lista li:first-child { border-top: 0; }
+.conversa-lista svg { margin-top: 0.2rem; color: var(--s-dublin); }
+.conversa-lista .falta svg { color: var(--s-amsterdam); }
+.conversa-lista span { grid-column: 2; font-size: 0.85rem; color: var(--texto-2); }
+@media (max-width: 560px) {
+  .conversa-base { width: 100%; }
+  .conversa .segmentado { flex: 1; }
+  .conversa .segmentado button { flex: 1; padding-inline: 0.3rem; }
+}

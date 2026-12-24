@@ -29,6 +29,10 @@ O primeiro piloto usou perguntas que já diziam a base e, em alguns casos, a con
 
 A outra leitura foi a carga de outubro de 2026: a condição A usou a curva horária e avisou que não era o dado mensal; B e C disseram que o mês ainda não foi publicado. O empate não mostra vantagem da Gold nem das métricas neste conjunto, e não prova que elas não ajudam em perguntas mais difíceis.
 
+## Conversa gravada no relatório
+
+`recorded/sem_dica_2026-12-22.jsonl` guarda as 30 respostas do piloto sem dica. `export_conversation.py` leva seis perguntas para `app/conversa-dados.js`, sem mudar o texto nem as consultas (só entram quebras de linha no SQL). Os números dos gráficos saem das tabelas gold, não das respostas.
+
 ## Limites
 
 - **Não é uma repetição do TIAGO.** O modelo, as instruções e as ferramentas são outros. As respostas do TIAGO servem de referência, não de quarta condição.

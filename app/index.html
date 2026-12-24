@@ -197,7 +197,17 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
           <li><strong>O todo é maior que as partes?</strong> O Sudeste/Centro-Oeste sozinho teve 46.122 MWmed em setembro de 2026, então 21.005 não pode ser o Brasil inteiro.</li>
           <li><strong>A média está entre o menor e o maior mês?</strong> Nenhum mês de 2025 chegou perto de 1.006.668 MWmed.</li>
         </ul>
+        <h3>Conversa gravada com outro agente</h3>
         <p>Para ver se o problema era a pergunta, fiz também um teste pequeno com outro agente, o Claude Code: dez perguntas, uma vez cada, sobre os arquivos do ONS, sobre tabelas já tratadas e sobre métricas prontas. Com a base e a conta no enunciado, acertou 30 de 30. Sem essas dicas, acertou 29 de 30, e a outra resposta usou a curva horária e avisou. Nesse teste, a forma de perguntar quase não mudou o resultado. É pouco para concluir que vale para outros agentes, mas reforça que conferir importa tanto quanto perguntar.</p>
+        <p>Abaixo estão seis dessas perguntas, sem as dicas. Troque a base para ver o que muda. O texto do agente é o original, e o gráfico de conferência é deste relatório.</p>
+        <div class="conversa" id="conversa" hidden>
+          <div class="conversa-topo">
+            <p class="mono">Claude Code · Sonnet 5.6 · 22/12/2026</p>
+            <div class="conversa-base"><span id="conversa-base">Base</span><div class="segmentado" role="group" aria-labelledby="conversa-base"></div></div>
+          </div>
+          <div class="conversa-perguntas" role="group" aria-label="Perguntas"></div>
+          <div class="conversa-fala"></div>
+        </div>
       </div>
     </section>
 
@@ -229,6 +239,8 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="conversa-dados.js"></script>
+  <script src="conversa.js"></script>
   <script src="lang.js"></script>
 </body>
 </html>
