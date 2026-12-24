@@ -7,7 +7,7 @@
   <meta name="description" content="A carga de energia do Brasil em 2027 vai passar da projeção oficial do planejamento? Oito modelos, backtest de 11 anos e cenários com dados abertos do ONS.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <link rel="alternate" hreflang="en" href="en/">
@@ -160,7 +160,7 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
         <ul>
           <li><strong>Usar a projeção oficial como valor central.</strong> Ela coincide com a previsão independente dos modelos, feita só com a série histórica.</li>
           <li><strong>Planejar a folga pelo cenário alto.</strong> Em operação, faltar energia custa mais do que sobrar, então a reserva deve olhar para os 90.991 MWmed, 2,5% acima da meta.</li>
-          <li><strong>Revisar com os dados diários.</strong> Dois meses fortes mudaram a chance de 10% para 45%. A previsão deve ser refeita a cada mês com a curva horária, e o código deste projeto faz isso com um comando.</li>
+          <li><strong>Revisar com os dados diários.</strong> Dois meses fortes mudaram a chance de 10% para 45%. A previsão deve ser refeita a cada mês com a curva horária, e o código deste projeto faz isso com um comando. A seção 09 mostra um protótipo para seguir a carga entre uma revisão e outra.</li>
           <li><strong>2026 está no rumo da projeção.</strong> De janeiro a setembro, a carga realizada (84.147 MWmed) ficou 0,4% acima da projeção oficial para o período, e o ano deve fechar perto de 85.296 MWmed.</li>
         </ul>
       </div>
@@ -197,18 +197,57 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
           <li><strong>O todo é maior que as partes?</strong> O Sudeste/Centro-Oeste sozinho teve 46.122 MWmed em setembro de 2026, então 21.005 não pode ser o Brasil inteiro.</li>
           <li><strong>A média está entre o menor e o maior mês?</strong> Nenhum mês de 2025 chegou perto de 1.006.668 MWmed.</li>
         </ul>
-        <p>Para ver se o problema era a pergunta, fiz também um teste pequeno com outro agente, o Claude Code: dez perguntas, uma vez cada, sobre os arquivos do ONS, sobre tabelas já tratadas e sobre métricas prontas. Com a base e a conta no enunciado, acertou 30 de 30. Sem essas dicas, acertou 29 de 30, e a outra resposta usou a curva horária e avisou. Nesse teste, a forma de perguntar quase não mudou o resultado. É pouco para concluir que vale para outros agentes, mas reforça que conferir importa tanto quanto perguntar.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="conversa-gravada">
+      <p class="mono numero">08</p>
+      <div class="passo-corpo">
+        <h2>Conversa gravada com outro agente</h2>
+        <p>Para ver se o problema do TIAGO era a pergunta, fiz um teste pequeno com outro agente, o Claude Code: dez perguntas, uma vez cada, em três bases: os arquivos do ONS, tabelas já tratadas e métricas prontas. Com a base e a conta no enunciado, ele acertou 30 de 30. Sem essas dicas, acertou 29 de 30, e a outra resposta usou a curva horária e avisou. Nesse teste, a forma de perguntar quase não mudou o resultado. É pouco para concluir que vale para outros agentes, mas reforça que conferir importa tanto quanto perguntar.</p>
+        <p>Abaixo estão seis dessas perguntas, sem as dicas. O texto do agente é o original, e o gráfico de conferência é deste relatório. Nada é enviado: as 18 respostas já estão gravadas na página.</p>
+        <div class="conversa" id="conversa" hidden>
+          <div class="conversa-escolha">
+            <p class="conversa-passo" id="conversa-pergunta">1. Escolha a pergunta</p>
+            <div class="conversa-perguntas" role="group" aria-labelledby="conversa-pergunta"></div>
+            <p class="conversa-passo" id="conversa-base">2. Escolha a base que o agente consultou</p>
+            <div class="conversa-base"><div class="segmentado" role="group" aria-labelledby="conversa-base"></div><p></p></div>
+          </div>
+          <div class="conversa-fala"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container passo" id="monitoramento">
+      <p class="mono numero">09</p>
+      <div class="passo-corpo">
+        <h2>Monitoramento: um protótipo com Grafana</h2>
+        <p>Na tentativa de adaptar formas de visualização e monitoramento de dados, montei um protótipo com <a href="https://grafana.com/oss/grafana/">Grafana</a>, ferramenta de código aberto para acompanhar dados que chegam o tempo todo. O relatório responde a uma pergunta e para em novembro de 2026. O painel cuida do que vem depois: a carga saiu do esperado?</p>
+        <p>Ele lê as mesmas tabelas tratadas do projeto e acompanha a carga hora a hora, a comparação com o mesmo período de 2025 e a projeção oficial do mês. Três alertas avisam quando a carga passa da maior hora de 2025 (106.149 MW), quando o dado atrasa e quando faltam horas.</p>
+        <figure class="painel">
+          <picture class="so-claro">
+            <source media="(max-width: 640px)" srcset="img/painel-claro-celular.webp" width="390" height="892">
+            <img src="img/painel-claro.webp" width="832" height="1050" loading="lazy" alt="Painel com fundo claro. Pico das últimas 24 horas: 107.809 MW, acima do limite de 106.149 MW. Dezembro até o dia 22: 10,0% acima de 2025 e estimativa 4,4% acima da projeção oficial. De 10 a 22 de dezembro, a curva horária de 2026 fica sempre acima da de 2025 e passa do limite em cinco dias.">
+          </picture>
+          <picture class="so-escuro">
+            <source media="(max-width: 640px)" srcset="img/painel-escuro-celular.webp" width="390" height="892">
+            <img src="img/painel-escuro.webp" width="832" height="1050" loading="lazy" alt="Painel com fundo escuro. Pico das últimas 24 horas: 107.809 MW, acima do limite de 106.149 MW. Dezembro até o dia 22: 10,0% acima de 2025 e estimativa 4,4% acima da projeção oficial. De 10 a 22 de dezembro, a curva horária de 2026 fica sempre acima da de 2025 e passa do limite em cinco dias.">
+          </picture>
+          <figcaption class="legenda">Captura do protótipo em 24/12/2026, com dados até 22/12, os últimos publicados pelo ONS.</figcaption>
+        </figure>
+        <p class="painel-aviso"><strong>Ainda é um protótipo.</strong> Vou testar a capacidade real dele na atualização de janeiro. Por enquanto, roda localmente, e o código está na pasta <a href="https://github.com/lucasnvieira/previsao-carga-ons/tree/main/grafana">grafana</a> do repositório.</p>
       </div>
     </section>
 
     <section class="container passo" id="limitacoes">
-      <p class="mono numero">08</p>
+      <p class="mono numero">10</p>
       <div class="passo-corpo">
         <h2>Limitações e próximos passos</h2>
         <ul>
           <li>Os modelos usam só a própria série e o calendário. Temperatura, atividade econômica e a entrada de data centers e de geração distribuída, que a <a href="https://cenarioenergia.com.br/2026/04/09/carga-de-energia-no-brasil-deve-crescer-4-ao-ano-ate-2030-impulsionada-por-data-centers-e-geracao-distribuida/">projeção oficial cita como motores do crescimento</a>, ficam de fora. Um próximo passo é testar essas variáveis no SARIMAX e no Chronos-2, que aceita covariáveis.</li>
           <li>O ajuste da MMGD supõe um degrau constante. Na realidade a geração distribuída cresceu aos poucos desde 2015, então o crescimento antes de 2023 é o da carga sem MMGD.</li>
-          <li>A probabilidade vem de 11 anos de backtest, uma amostra pequena. O intervalo de 80% do SARIMA airline cobriu 91% dos meses no backtest, um pouco mais largo do que o necessário.</li>
+          <li>A probabilidade vem de 11 anos de backtest, uma amostra pequena, e supõe erros com distribuição normal. Pelos erros observados, a carga superou a previsão em pelo menos 0,25%, a margem que falta para a projeção oficial, em 4 dos 11 anos: a chance seria de 36%, em vez de 45%.</li>
+          <li>A faixa de 80% do gráfico conteve 78% dos meses quando avaliei cada previsão do backtest com os erros das outras dez. Na de setembro de 2023, porém, só 4 dos 15 meses ficaram dentro, porque a carga acelerou; uma nova mudança de ritmo teria o mesmo efeito. O intervalo de 80% do SARIMA airline cobriu 91% dos meses, um pouco mais largo do que o necessário.</li>
           <li>A estimativa de outubro e novembro pela curva horária tem erro médio de 1,6% para baixo. Quando o ONS consolidar esses meses, a previsão deve ser refeita.</li>
         </ul>
         <h3>Referências</h3>
@@ -229,6 +268,8 @@ fit = modelo.fit(start_params=fit.params, method="bfgs")</code></pre>
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="conversa-dados.js"></script>
+  <script src="conversa.js"></script>
   <script src="lang.js"></script>
 </body>
 </html>

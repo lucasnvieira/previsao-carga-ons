@@ -7,7 +7,7 @@
   <meta name="description" content="Will Brazil's electricity load in 2027 exceed the official planning projection? Eight models, an 11-year backtest and scenarios with ONS open data.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
   <link rel="alternate" hreflang="pt-BR" href="../">
@@ -160,7 +160,7 @@ fit = model.fit(start_params=fit.params, method="bfgs")</code></pre>
         <ul>
           <li><strong>Use the official projection as the central value.</strong> It matches the models' independent forecast, built from the historical series alone.</li>
           <li><strong>Size the margin on the high scenario.</strong> In operation, a shortage costs more than a surplus, so reserves should look at 90,991, 2.5% above the target.</li>
-          <li><strong>Revise with daily data.</strong> Two strong months moved the chance from 10% to 45%. The forecast should be redone every month with the hourly curve, and this project's code does it with one command.</li>
+          <li><strong>Revise with daily data.</strong> Two strong months moved the chance from 10% to 45%. The forecast should be redone every month with the hourly curve, and this project's code does it with one command. Section 09 shows a prototype to follow the load between one revision and the next.</li>
           <li><strong>2026 is on track.</strong> From January to September, actual load (84,147) was 0.4% above the official projection for the period, and the year should close near 85,296.</li>
         </ul>
       </div>
@@ -197,18 +197,57 @@ fit = model.fit(start_params=fit.params, method="bfgs")</code></pre>
           <li><strong>Is the whole larger than its parts?</strong> The Southeast/Central-West alone had 46,122 average MW in September 2026, so 21,005 cannot be all of Brazil.</li>
           <li><strong>Is the mean between the lowest and the highest month?</strong> No month of 2025 came close to 1,006,668 average MW.</li>
         </ul>
-        <p>To see whether the question was the problem, I also ran a small test with another agent, Claude Code: ten questions, once each, on the ONS files, on tables already modeled and on ready-made metrics. With the dataset and the calculation in the question, it got 30 of 30 right. Without those hints it got 29 of 30, and the other answer used the hourly curve and said so. In this test, the way of asking barely changed the result. That is too little to extend to other agents, but it supports the idea that checking matters as much as asking.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="conversa-gravada">
+      <p class="mono numero">08</p>
+      <div class="passo-corpo">
+        <h2>Recorded conversation with another agent</h2>
+        <p>To see whether TIAGO's problem was the question, I ran a small test with another agent, Claude Code: ten questions, once each, on three datasets: the ONS files, tables already modeled and ready-made metrics. With the dataset and the calculation in the question, it got 30 of 30 right. Without those hints it got 29 of 30, and the other answer used the hourly curve and said so. In this test, the way of asking barely changed the result. That is too little to extend to other agents, but it supports the idea that checking matters as much as asking.</p>
+        <p>Below are six of those questions, without the hints. The agent answered in Portuguese, so its text here is a translation; the queries are the original ones, and the check chart is from this report. Nothing is sent: the 18 answers are already recorded in the page.</p>
+        <div class="conversa" id="conversa" hidden>
+          <div class="conversa-escolha">
+            <p class="conversa-passo" id="conversa-pergunta">1. Choose the question</p>
+            <div class="conversa-perguntas" role="group" aria-labelledby="conversa-pergunta"></div>
+            <p class="conversa-passo" id="conversa-base">2. Choose the dataset the agent queried</p>
+            <div class="conversa-base"><div class="segmentado" role="group" aria-labelledby="conversa-base"></div><p></p></div>
+          </div>
+          <div class="conversa-fala"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container passo" id="monitoramento">
+      <p class="mono numero">09</p>
+      <div class="passo-corpo">
+        <h2>Monitoring: a prototype with Grafana</h2>
+        <p>In an attempt to adapt ways of visualizing and monitoring data, I built a prototype with <a href="https://grafana.com/oss/grafana/">Grafana</a>, an open source tool to follow data that arrive all the time. The report answers one question and stops in November 2026. The dashboard takes care of what comes next: has the load moved away from what was expected?</p>
+        <p>It reads the same modeled tables of the project and follows the load hour by hour, the comparison with the same period of 2025 and the official projection of the month. Three alerts warn when the load goes above the highest hour of 2025 (106,149 MW), when the data are late and when hours are missing.</p>
+        <figure class="painel">
+          <picture class="so-claro">
+            <source media="(max-width: 640px)" srcset="../img/dashboard-light-phone.webp" width="390" height="892">
+            <img src="../img/dashboard-light.webp" width="832" height="1050" loading="lazy" alt="Dashboard with a light background. Peak of the last 24 hours: 107,809 MW, above the limit of 106,149 MW. December up to day 22: 10.0% above 2025 and an estimate 4.4% above the official projection. From 10 to 22 December, the hourly curve of 2026 is always above the one of 2025 and goes over the limit on five days.">
+          </picture>
+          <picture class="so-escuro">
+            <source media="(max-width: 640px)" srcset="../img/dashboard-dark-phone.webp" width="390" height="892">
+            <img src="../img/dashboard-dark.webp" width="832" height="1050" loading="lazy" alt="Dashboard with a dark background. Peak of the last 24 hours: 107,809 MW, above the limit of 106,149 MW. December up to day 22: 10.0% above 2025 and an estimate 4.4% above the official projection. From 10 to 22 December, the hourly curve of 2026 is always above the one of 2025 and goes over the limit on five days.">
+          </picture>
+          <figcaption class="legenda">Screenshot of the prototype on 24 December 2026, with data up to 22 December, the latest published by ONS.</figcaption>
+        </figure>
+        <p class="painel-aviso"><strong>It is still a prototype.</strong> I will test what it can really do in the January update. For now it runs locally, and the code is in the <a href="https://github.com/lucasnvieira/previsao-carga-ons/tree/main/grafana">grafana</a> folder of the repository.</p>
       </div>
     </section>
 
     <section class="container passo" id="limitacoes">
-      <p class="mono numero">08</p>
+      <p class="mono numero">10</p>
       <div class="passo-corpo">
         <h2>Limitations and next steps</h2>
         <ul>
           <li>The models use only the series itself and the calendar. Temperature, economic activity and new data centers and distributed generation, which the <a href="https://cenarioenergia.com.br/2026/04/09/carga-de-energia-no-brasil-deve-crescer-4-ao-ano-ate-2030-impulsionada-por-data-centers-e-geracao-distribuida/">official projection cites as growth drivers</a>, are left out. A next step is to test them in SARIMAX and in Chronos-2, which accepts covariates.</li>
           <li>The MMGD adjustment assumes a constant step. In reality distributed generation grew gradually since 2015, so growth before 2023 is growth of load without MMGD.</li>
-          <li>The probability comes from 11 backtest years, a small sample. The SARIMA airline 80% interval covered 91% of backtest months, a bit wider than needed.</li>
+          <li>The probability comes from 11 backtest years, a small sample, and assumes normally distributed errors. By the observed errors, the load beat the forecast by at least 0.25%, the margin missing to reach the official projection, in 4 of the 11 years: the chance would be 36% instead of 45%.</li>
+          <li>The 80% band of the chart held 78% of the months when I judged each backtest forecast by the errors of the other ten. In the one made in September 2023, however, only 4 of the 15 months stayed inside, because the load sped up; a new change of pace would have the same effect. The SARIMA airline 80% interval covered 91% of the months, a bit wider than needed.</li>
           <li>The October and November estimate from the hourly curve was on average 1.6% too low in the past. When ONS consolidates these months, the forecast should be redone.</li>
         </ul>
         <h3>References</h3>
@@ -229,6 +268,9 @@ fit = model.fit(start_params=fit.params, method="bfgs")</code></pre>
 
   <script src="../data.js"></script>
   <script src="../app.js"></script>
+  <script src="../conversa-dados.js"></script>
+  <script src="conversa-traducao.js"></script>
+  <script src="../conversa.js"></script>
   <script src="../lang.js"></script>
 </body>
 </html>

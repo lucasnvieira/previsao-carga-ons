@@ -28,6 +28,35 @@ def official_months(year: int, n: int = 12) -> pd.Series:
     return pd.Series(OFFICIAL[f"monthly_{year}"][:n], index=pd.date_range(f"{year}-01-01", periods=n, freq="MS"))
 
 
+def empirical_checks(ens: pd.DataFrame, annual: pd.DataFrame, needed: float) -> dict:
+    """Checks of the main forecast that do not assume normal errors.
+
+    ens: backtest rows of the main model (origin, month, forecast, actual). annual: forecast and actual
+    of the year after each origin, indexed by that year. needed: log distance from forecast to target.
+    """
+    # Years in which the load beat the forecast by at least what is missing to reach the target.
+    e_year = np.log(annual.actual / annual.forecast)
+    # Coverage of the 80% monthly band when each origin is judged by the errors of the other ones.
+    h = (ens.month.dt.year - ens.origin.dt.year) * 12 + ens.month.dt.month - ens.origin.dt.month
+    e = ens.assign(h=h, e=np.log(ens.actual / ens.forecast)).pivot(index="origin", columns="h", values="e")
+    inside = pd.DataFrame({o: e.loc[o].abs() <= norm.ppf(0.9) * np.sqrt((e.drop(o) ** 2).mean()) for o in e.index}).T
+    return {"years_above": [int(y) for y in e_year.index[e_year >= needed]], "years": len(e_year),
+            "coverage": inside.to_numpy().mean(), "worst_origin": inside.sum(axis=1).idxmin(),
+            "worst_inside": int(inside.sum(axis=1).min()), "horizon": e.shape[1]}
+
+
+def empirical_lines(emp: dict, needed: float) -> list:
+    """The checks above as lines of analysis/numbers.md."""
+    n, total, first = len(emp["years_above"]), emp["years"], emp["worst_origin"]
+    gap = f"{np.expm1(needed) * 100:.2f}".replace(".", ",")
+    return [
+        f"- Anos do backtest em que a carga superou a previsão da {MAIN_MODEL} em pelo menos {gap}%, a margem até a meta: "
+        f"{n} de {total}, ou {n / total * 100:.0f}% ({', '.join(map(str, emp['years_above']))}).",
+        f"- Cobertura da faixa mensal de 80% da {MAIN_MODEL}, com cada origem julgada pelos erros das outras: "
+        f"{emp['coverage'] * 100:.0f}% dos meses. Pior origem: {first:%m/%Y}, com {emp['worst_inside']} de {emp['horizon']} meses dentro.",
+    ]
+
+
 def main() -> None:
     # Every mean over several months weighs each month by its hours, as ONS does: with that, the
     # official monthly values give back the official annual numbers.
@@ -86,6 +115,8 @@ def main() -> None:
     by_year = annual.loc[MAIN_MODEL].reset_index().rename(columns={"origin": "year"})
     cov = bt[bt.model == "SARIMA airline"]
     coverage = ((cov.actual >= cov.q10) & (cov.actual <= cov.q90)).mean()
+    needed = np.log(TARGET / main_row.annual)
+    emp = empirical_checks(ens, annual.loc[MAIN_MODEL], needed)
 
     models = []
     for name in errs.index:
@@ -157,6 +188,7 @@ def main() -> None:
         *[f"| {m['model']} | {pct(m['mape'], 2)}% | {pct(m['rmse'], 2)}% | {pct(m['bias'], 2)}% | {mw(m['annual'])} | {m['p']}% | {m['p_cons']}% |" for m in models],
         "",
         f"- Cobertura do intervalo de 80% do SARIMA airline nos meses do backtest: {p(coverage)}.",
+        *empirical_lines(emp, needed),
         f"- Erro do ano seguinte da {MAIN_MODEL}, por ano: " + ", ".join(f"{int(r.year)} {pct(r.err, 2)}%" for r in by_year.itertuples()) + ".",
     ]
     ANALYSIS.mkdir(exist_ok=True)

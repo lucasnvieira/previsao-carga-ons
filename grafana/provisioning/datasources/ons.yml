@@ -1,0 +1,11 @@
+apiVersion: 1
+datasources:
+  - name: ONS
+    uid: ons
+    type: grafana-postgresql-datasource
+    url: db:5432
+    user: grafana_ro
+    isDefault: true
+    editable: false
+    jsonData: { database: ons, sslmode: disable, postgresVersion: 1700, maxOpenConns: 5 }
+    secureJsonData: { password: $GRAFANA_RO_PASSWORD }

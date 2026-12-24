@@ -40,4 +40,6 @@ Gerado por `src/build_report.py`. Todo número citado no README e na página sai
 | Ingênuo com crescimento | 3,89% | 4,32% | 0,35% | 88.765 | 50% | 31% |
 
 - Cobertura do intervalo de 80% do SARIMA airline nos meses do backtest: 91%.
+- Anos do backtest em que a carga superou a previsão da Média de 4 modelos em pelo menos 0,25%, a margem até a meta: 4 de 11, ou 36% (2015, 2019, 2023, 2024).
+- Cobertura da faixa mensal de 80% da Média de 4 modelos, com cada origem julgada pelos erros das outras: 78% dos meses. Pior origem: 09/2023, com 4 de 15 meses dentro.
 - Erro do ano seguinte da Média de 4 modelos, por ano: 2015 -3,14%, 2016 2,38%, 2017 1,15%, 2018 1,10%, 2019 -0,26%, 2020 2,42%, 2021 -0,17%, 2022 2,46%, 2023 -1,94%, 2024 -3,99%, 2025 0,32%.

@@ -58,6 +58,7 @@ pip install -r requirements.txt
 ./run_all.sh --skip-chronos  # verificação rápida, sem os modelos Chronos
 pip install pytest
 python -m pytest -q          # testes do código, com dados sintéticos, sem rede e sem Chronos
+git config core.hooksPath .githooks  # opcional: roda os mesmos testes antes de cada push
 ```
 
 Por padrão, a execução usa o corte da rodada publicada (arquivos de 18/12/2026: carga consolidada até setembro e curva horária até novembro de 2026), então os números se repetem mesmo com arquivos mais novos. Se o ONS revisar algum mês antes do corte, o `prepare.py` avisa. Para uma rodada nova, `ONS_CUTOFF=latest ./run_all.sh` usa todos os meses baixados e mostra os valores para o `CUTOFF` de `src/config.py`. O `requirements.txt` fixa as versões da rodada publicada (Python 3.12 ou mais novo).
@@ -76,6 +77,10 @@ python -m pytest -q tests/test_dbt_gold.py   # dados sintéticos: recoloca 13 er
 
 Os testes com dados sintéticos rodam no GitHub Actions quando a Gold muda. A pasta [`agent_eval/`](agent_eval) guarda um teste pequeno: um agente responde melhor com a Gold ou com as métricas do que com os arquivos do ONS? Nas dez perguntas do piloto, houve empate.
 
+## Monitoramento (protótipo)
+
+A pasta [`grafana/`](grafana) tem um painel local no Grafana, que lê as mesmas tabelas Gold: carga hora a hora, comparação com o mesmo período de 2025, projeção oficial do mês e três alertas. O painel existe em português e em inglês, e o relatório mostra uma captura de cada um. Não há link público.
+
 ## Dados e licença
 
 Dados do [ONS](https://dados.ons.org.br) sob licença [CC-BY](http://www.opendefinition.org/licenses/cc-by). Alterações feitas: soma dos subsistemas, médias mensais da curva horária e ajuste da quebra de abril de 2023. Projeção oficial: [Previsões mensais de energia com MMGD, 2ª Revisão Quadrimestral do PLAN 2026-2030](https://www.ccee.org.br/documents/80415/35709994/2Rev%20PLAN%202026-2030%20%E2%80%93%20Previs%C3%B5es%20mensais%20de%20energia%20com%20MMGD%20(site)_VF.pdf/18f81be2-f445-f531-cfb5-55c34984fb2b) (ONS, EPE e CCEE). Os dados são baixados na execução e não ficam no repositório. Código sob licença MIT. Este projeto não tem vínculo com o ONS, a EPE ou a CCEE.
@@ -88,7 +93,8 @@ Em 2026 fiz um projeto de previsão de receita num curso da Udacity, com oito mo
 
 - Os modelos usam só a própria série e o calendário. Temperatura, atividade econômica, data centers e geração distribuída ficam de fora; o Chronos-2 aceita covariáveis e é o próximo teste.
 - O ajuste da MMGD supõe um degrau constante, mas a geração distribuída cresceu aos poucos desde 2015.
-- A probabilidade vem de 11 anos de backtest, uma amostra pequena.
+- A probabilidade vem de 11 anos de backtest, uma amostra pequena, e supõe erros normais. Pelos erros observados, seriam 4 de 11 anos (36%) em vez de 45%.
+- A faixa mensal de 80% conteve 78% dos meses do backtest, mas só 4 de 15 na previsão feita em setembro de 2023, quando a carga acelerou.
 
 ## Uso de IA
 
@@ -112,6 +118,7 @@ A monthly load forecast with ONS open data. Eight models (naive baselines, SARIM
 - **The series has a break.** Since 29 April 2023 ONS adds distributed generation (MMGD, such as rooftop solar) to the load. I estimated the step at 5.3% and adjusted the history; one standard error either way gives 40% to 53%, and the 3.9% of the first version, whose fit stopped before converging, gives 48%.
 - **TIAGO reads the same files but gets aggregations wrong.** In five questions to the ONS AI assistant, values read straight from the files matched, but sums across subsystems were wrong in three of four cases (for example 21,005 instead of 84,021 for September 2026).
 - **Good simple models beat complex ones.** SARIMA airline had the lowest next-year error (2.12%), close to the 4-model average (2.13%), Chronos-2 and SARIMAX. LightGBM missed by 2.89% and the naive baselines by 3.46% to 4.32%.
+- **Checking an agent.** Section 08 of the report has a recorded conversation: six questions to another agent, on three datasets, each answer with its queries and a check. Section 09 shows a local [Grafana prototype](grafana) that follows the hourly load, with three alerts.
 
 **Stack:** Python, pandas, statsmodels, LightGBM, Chronos (Amazon), GitHub Actions, HTML/SVG. **Data:** [ONS open data](https://dados.ons.org.br), CC-BY, downloaded at run time and not stored in the repository (a run repeats the cut of the published one, files of 18 December 2026, unless `ONS_CUTOFF=latest`); changes made: subsystems summed, hourly curve averaged by month, April 2023 break adjusted. No affiliation with ONS, EPE or CCEE.
 
