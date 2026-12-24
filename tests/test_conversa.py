@@ -28,6 +28,24 @@ def test_answers_and_queries_are_the_recorded_ones():
             assert [squash(x["sql"]) for x in shown["queries"] if "sql" in x] == [squash(s) for s in sql]
 
 
+def test_layout_only_adds_space():
+    calls = [c["query"] for r in export.answers().values() for c in r["calls"] if "query" in c]
+    assert calls and all(squash(export.layout(q)) == squash(q) for q in calls)
+    sample = "with t as (select a, sum(b*c) filter (where d=1) s from x where a>='1' group by 1) select a, s from t left join u using(a) where a='(,' order by 1"
+    assert export.layout(sample) == """with t as (
+  select a, sum(b * c) filter (where d = 1) s
+  from x
+  where a >= '1'
+  group by 1
+)
+
+select a, s
+from t
+left join u using(a)
+where a = '(,'
+order by 1"""
+
+
 def test_charts_agree_with_the_answers():
     f, by_id = DATA["figures"], {q["id"]: q["answers"]["B"] for q in DATA["questions"]}
     assert abs(sum(f["parts"].values()) - by_id[1]["numbers"][0]) < 2

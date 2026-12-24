@@ -18,6 +18,7 @@
   --s-amsterdam: #eb6834;
   --s-dublin: #1baf7a;
   --s-outras: #d5d1c7;
+  --sql-texto: #12704e;
 
   --fonte-titulo: "Space Grotesk", system-ui, sans-serif;
   --fonte-texto: "Inter", system-ui, sans-serif;
@@ -44,6 +45,7 @@
   --s-amsterdam: #d95926;
   --s-dublin: #199e70;
   --s-outras: #3a3f48;
+  --sql-texto: #6fcf9f;
   color-scheme: dark;
 }
 
@@ -66,6 +68,7 @@
     --s-amsterdam: #d95926;
     --s-dublin: #199e70;
     --s-outras: #3a3f48;
+    --sql-texto: #6fcf9f;
     color-scheme: dark;
   }
 }
@@ -348,9 +351,15 @@ tr.destaque td { font-weight: 600; }
 .conversa-texto ul li { margin-bottom: 0.25rem; }
 .conversa-tabela { overflow-x: auto; margin-bottom: 0.8rem; }
 .conversa-tabela table { width: auto; margin: 0; }
-.conversa-consultas { margin-top: 0.9rem; }
+.conversa-consultas { grid-column: 1 / -1; min-width: 0; padding: 0.6rem 1rem; border-top: 1px solid var(--borda); }
 .conversa-consultas summary { cursor: pointer; font-size: 0.9rem; padding: 0.35rem 0; color: var(--destaque); width: fit-content; }
-.conversa-consultas pre { background: var(--fundo); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; padding: 0.7rem 0.8rem; margin: 0.6rem 0 0; }
+.conversa-consultas .conversa-quem { margin: 0.9rem 0 0.35rem; }
+.conversa-consultas pre { background: var(--fundo); font-family: var(--fonte-mono); font-size: 0.8rem; line-height: 1.65; padding: 0.8rem 0.9rem; margin: 0.5rem 0; }
+.conversa-consultas .conversa-quem + pre { margin-top: 0; }
+.sql-linha { display: block; min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc((var(--recuo) + 4) * 1ch); text-indent: -4ch; }
+.sql-chave { color: var(--destaque); font-weight: 500; text-transform: uppercase; }
+.sql-texto { color: var(--sql-texto); }
+.sql-nome { color: var(--texto-2); display: inline-block; min-width: 9ch; text-indent: 0; }
 .conversa-confere figcaption { font-family: var(--fonte-titulo); font-weight: 500; line-height: 1.35; margin-bottom: 0.9rem; }
 .conversa-confere figcaption span { display: block; font-family: var(--fonte-texto); font-weight: 400; font-size: 0.85rem; color: var(--texto-2); }
 .conversa-confere svg { display: block; overflow: visible; }
@@ -386,12 +395,9 @@ tr.destaque td { font-weight: 600; }
 }
 
 /* Screenshot of the monitoring prototype (section 09): one per theme, and a narrow one for phones */
-.painel { margin: 0 0 1.5rem; }
-.painel a { display: block; text-decoration: none; }
+.painel { margin: 0 0 1rem; }
 .painel img { display: block; width: 100%; height: auto; border: 1px solid var(--borda); border-radius: var(--raio); }
-.painel a:hover img { border-color: var(--destaque); }
-.painel a:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
-.painel-abrir { display: flex; align-items: center; gap: 0.45rem; font-size: 0.9rem; padding: 0.6rem 0; text-decoration: underline; text-underline-offset: 3px; }
-.painel .legenda { margin: 0; }
+.painel .legenda { margin: 0.5rem 0 0; }
+.painel-aviso { background: var(--destaque-suave); border-radius: var(--raio); padding: 0.8rem 1rem; }
 .so-escuro, [data-theme="dark"] .so-claro { display: none !important; }
 [data-theme="dark"] .so-escuro { display: block !important; }

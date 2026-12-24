@@ -227,9 +227,32 @@
     [...names].forEach((name, i) => p.append(i ? (i === names.size - 1 ? " e " : ", ") : "", el("code", "", name)));
     return p;
   }
+  // One query: a block per line, so a long line wraps under its own indentation, and the words of SQL in color.
+  // The capitals are only visual: the text keeps the case the agent used.
+  const WORDS = /('[^']*')|\b(nulls last|select|from|where|group by|order by|having|limit|union all|left join|join|using|with|as|and|or|in|is null|case|when|then|else|end|distinct|filter|over|desc|double)\b/gi;
+  const row = (pre, indent) => {
+    const line = pre.appendChild(el("span", "sql-linha"));
+    line.style.setProperty("--recuo", indent);
+    return line;
+  };
+  function sql(text) {
+    const pre = el("pre");
+    for (const source of text.split("\n")) {
+      const code = source.trimStart(), line = row(pre, source.length - code.length);
+      let from = 0;
+      for (const m of code.matchAll(WORDS)) {
+        line.append(code.slice(from, m.index), el("span", m[1] ? "sql-texto" : "sql-chave", m[0]));
+        from = m.index + m[0].length;
+      }
+      line.append(code.slice(from));
+    }
+    return pre;
+  }
   function metricCall(call) {
     const label = { metrics: "métricas", group_by: "por", start: "de", end: "até", order_by: "ordem", limit: "limite" };
-    return Object.entries(call).map(([k, v]) => `${label[k] || k}: ${Array.isArray(v) ? v.join(", ") : v}`).join("\n");
+    const pre = el("pre");
+    for (const [k, v] of Object.entries(call)) row(pre, 0).append(el("span", "sql-nome", label[k] || k), ` ${Array.isArray(v) ? v.join(", ") : v}`);
+    return pre;
   }
 
   // ---------- page ----------
@@ -271,10 +294,14 @@
       more.open = open;
       more.addEventListener("toggle", () => { open = more.open; });
       more.append(el("summary", "", a.queries.length > 1 ? `Ver as ${a.queries.length} consultas do agente` : "Ver a consulta do agente"));
-      for (const x of a.queries) more.append(el("pre", "", x.sql || metricCall(x.metrics)));
-      check.append(more);
+      a.queries.forEach((x, i) => {
+        if (a.queries.length > 1) more.append(el("p", "conversa-quem", `Consulta ${i + 1} de ${a.queries.length}`));
+        more.append(x.sql ? sql(x.sql) : metricCall(x.metrics));
+      });
+      talk.replaceChildren(reply, check, more);
+    } else {
+      talk.replaceChildren(reply, check);
     }
-    talk.replaceChildren(reply, check);
     redraw = () => { box.replaceChildren(); view.draw(box); };
     redraw();
   }
